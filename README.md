@@ -27,10 +27,10 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
 ## Quick start
 
-Build from source with Node.js 26 and pnpm 12.26.0. NextCue targets DeepSeek Harness `0.3.0-rc.5`.
+Build the current preview from `develop` with Node.js 26 and pnpm 12.26.0. NextCue targets DeepSeek Harness `0.3.0-rc.5`.
 
 ```sh
-git clone --branch main https://github.com/dsh-foundry/dsh-nextcue.git
+git clone --branch develop https://github.com/dsh-foundry/dsh-nextcue.git
 cd dsh-nextcue
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build

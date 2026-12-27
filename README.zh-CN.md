@@ -27,10 +27,10 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
 ## 快速开始
 
-NextCue 适配 DeepSeek Harness `0.3.0-rc.5`。准备好 Node.js 26 和 pnpm 12.26.0，从源码构建插件。
+NextCue 适配 DeepSeek Harness `0.3.0-rc.5`。使用 Node.js 26 和 pnpm 12.26.0，从 `develop` 分支构建当前预览版。
 
 ```sh
-git clone --branch main https://github.com/dsh-foundry/dsh-nextcue.git
+git clone --branch develop https://github.com/dsh-foundry/dsh-nextcue.git
 cd dsh-nextcue
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
