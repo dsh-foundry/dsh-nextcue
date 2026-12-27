@@ -27,7 +27,18 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
 ## 快速开始
 
-NextCue 适配 DeepSeek Harness `0.3.0-rc.5`。使用 Node.js 26 和 pnpm 12.26.0，从 `develop` 分支构建当前预览版。
+NextCue 适配 DeepSeek Harness `0.3.0-rc.5`。Windows、macOS 和 Linux 使用同一个安装包。
+
+1. 打开 [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases)，选择标有 **Latest** 的稳定版或标有 **Pre-release** 的测试版，下载 `dsh-nextcue-<版本号>.tgz` 和对应的 `.sha256` 文件。
+2. 核对 SHA-256 摘要，将安装包解压到固定位置。在 Harness 中打开 **插件 → 添加插件**，选择解压后包含 `package.json` 的 `package` 目录，启用 NextCue。
+3. 选择会话模型，完成一轮对话，保持输入框为空。
+4. 点击 **NextCue**，用 <kbd>↑</kbd> 和 <kbd>↓</kbd> 选择建议，按 <kbd>Tab</kbd> 填入或按 <kbd>Esc</kbd> 关闭浮窗。
+
+**默认手动触发。** 如果希望在输入框中直接看到灰字建议，请打开 **设置 → NextCue → 常规设置 → 自动生成建议**。两种模式都会使用当前会话模型，可能产生费用。[费用与隐私](#费用与隐私)
+
+### 从源码构建
+
+如需试用 `develop` 上的最新改动，使用 Node.js 26 和 pnpm 12.26.0 构建，然后在 **插件 → 添加插件** 中选择项目根目录。
 
 ```sh
 git clone --branch develop https://github.com/dsh-foundry/dsh-nextcue.git
@@ -35,12 +46,6 @@ cd dsh-nextcue
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 ```
-
-1. 在 Harness 中打开 **插件 → 添加插件**，选择构建后的项目根目录。
-2. 选择会话模型，完成一轮对话，保持输入框为空。
-3. 点击 **NextCue**，用 <kbd>↑</kbd> 和 <kbd>↓</kbd> 选择建议，按 <kbd>Tab</kbd> 填入或按 <kbd>Esc</kbd> 关闭浮窗。
-
-**默认手动触发。** 如果希望在输入框中直接看到灰字建议，请打开 **设置 → NextCue → 常规设置 → 自动生成建议**。两种模式都会使用当前会话模型，可能产生费用。[费用与隐私](#费用与隐私)
 
 ## 六种预测方向
 
