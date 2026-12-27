@@ -18,10 +18,60 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  # Check the tag and existing environment before asking GitHub for a
+  # deployment. A missing environment must never be created implicitly.
+  preflight:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.created && github.ref_type == 'tag' && github.repository == 'dsh-foundry/dsh-nextcue')
+      github.event_name == 'push' && github.event.created && github.ref_type == 'tag' &&
+      github.repository == 'dsh-foundry/dsh-nextcue' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      target: ${{ steps.policy.outputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify tag, channel, branch and deployment rules
+        id: policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          target=production
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then target=preview; fi
+          node scripts/release-guards.mjs "$target"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          echo "Release $GITHUB_REF_NAME at $GITHUB_SHA via $target" >> "$GITHUB_STEP_SUMMARY"
+
+  authorize:
+    needs: preflight
+    name: Authorize ${{ needs.preflight.outputs.target }} release
+    environment: ${{ needs.preflight.outputs.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Confirm maintainer approval for this stable run
+        if: needs.preflight.outputs.target == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-approval.mjs
+
+  build:
+    needs: authorize
+    if: >-
+      !cancelled() && (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.event.created && github.ref_type == 'tag' &&
+      github.repository == 'dsh-foundry/dsh-nextcue' &&
+      (github.event.repository.private == true || needs.authorize.result == 'success')))
     permissions:
       contents: read
       actions: read
@@ -89,9 +139,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
-      # Check policies before requesting a deployment so a missing environment
-      # cannot be silently created without protection.
-      - name: Check publish environments for a public tag
+      - name: Recheck publish environments for a public tag
         if: github.event_name == 'push' && github.event.repository.visibility == 'public'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -103,6 +151,7 @@ jobs:
 
   platforms:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     uses: ./.github/workflows/verify-package.yml
     with:
       artifact: ${{ needs.build.outputs.artifact }}
@@ -110,17 +159,16 @@ jobs:
       sha256: ${{ needs.build.outputs.sha256 }}
 
   github-release:
-    needs: [build, platforms]
+    needs: [authorize, build, platforms]
     if: >-
       github.event_name == 'push' && github.ref_type == 'tag' && github.event.created &&
       github.repository == 'dsh-foundry/dsh-nextcue' && github.event.repository.visibility == 'public' &&
-      needs.build.outputs.artifact != ''
+      needs.authorize.result == 'success' && needs.build.outputs.artifact != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
       actions: read
-    environment: ${{ needs.build.outputs.channel == 'next' && 'preview' || 'production' }}
     env:
       CHANNEL: ${{ needs.build.outputs.channel }}
       RELEASE_ENVIRONMENT: ${{ needs.build.outputs.channel == 'next' && 'preview' || 'production' }}
@@ -145,11 +193,11 @@ jobs:
         run: |
           node scripts/release-guards.mjs "$RELEASE_ENVIRONMENT"
           node scripts/release.mjs inspect "$RUNNER_TEMP/release" "$BUILD_SHA256"
-      - name: Require a production approval for the exact reviewed build
+      - name: Recheck stable approval before publication
         if: env.CHANNEL == 'latest'
         env:
-          NEXTCUE_PRODUCTION_APPROVAL: ${{ secrets.NEXTCUE_PRODUCTION_APPROVAL }}
-        run: node scripts/release-approval.mjs --verify
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-approval.mjs
       - name: Create release without overwriting existing assets
         shell: bash
         env:
