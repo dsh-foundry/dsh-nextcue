@@ -18,12 +18,12 @@ function available() {
 const supported = available()
 let status: Status = supported ? 'loading' : 'unavailable'
 type Preference = boolean | 'unreadable' | 'invalid'
-// Only a genuinely absent key gets the first-install default. A failed read
-// might be hiding an explicit opt-out and must not authorize a write.
+// Only an explicit, stored true allows new traces. During write verification
+// an absent key is a failed save, even when the user switched archiving off.
 function readPreference(allowDefault = true): Preference {
   let raw: string | null
   try { raw = window.localStorage.getItem(PREF) } catch { return 'unreadable' }
-  if (raw === null) return allowDefault ? true : 'unreadable'
+  if (raw === null) return allowDefault ? false : 'unreadable'
   try {
     const value: unknown = JSON.parse(raw)
     if (typeof value === 'boolean') return value

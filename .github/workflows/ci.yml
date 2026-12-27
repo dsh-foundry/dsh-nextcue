@@ -55,7 +55,9 @@ jobs:
           cd "$RUNNER_TEMP/plugin"
           sha256sum -c dsh-nextcue-*.tgz.sha256
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload CI packages only in private repositories
+        if: github.event.repository.private == true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dsh-nextcue-${{ github.sha }}-${{ github.run_attempt }}
           path: |

@@ -308,10 +308,10 @@ async function checkUnavailableClear() {
   passed('missing IndexedDB reports incomplete removal, same-window retry clears blocked originals across restart')
 }
 
+const pref='dsh-nextcue.keep-traces.v1'
+const off='section.settings [data-archive-toggle][aria-checked=false]'
+const on='section.settings [data-archive-toggle][aria-checked=true]'
 async function checkPreferenceRecovery() {
-  const pref='dsh-nextcue.keep-traces.v1'
-  const off='section.settings [data-archive-toggle][aria-checked=false]'
-  const on='section.settings [data-archive-toggle][aria-checked=true]'
   await settings(true)
   await click(on)
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),pref),'false')
@@ -370,6 +370,15 @@ async function checkPreferenceRecovery() {
 
 try {
   await restart()
+  await visit('first-run','filtered')
+  await inspect(2)
+  assert.match(await slot(2).textContent(),/复现并发/)
+  await settings(true)
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),pref),null)
+  assert.deepEqual((await checkDB()).counts,[0,0,0])
+  await click(off)
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),pref),'true')
+  passed('new profiles can inspect a live draft without persisting any traces before opt-in')
   await visit('ledger','seed')
   assert.equal((await ledger()).length,2000)
   await checkLongSession()
@@ -565,10 +574,17 @@ try {
   passed('paused capture does not backfill text or events when re-enabled')
   await visit('spent','alternative')
   await count('spent',4)
+  await page.evaluate(key=>localStorage.removeItem(key),pref)
   await visit('spent','read')
+  await page.waitForSelector(off,{state:'attached'})
+  await inspect(2)
+  assert.match(await page.locator('[data-original="2"]').textContent(),/复现并发/)
   await openArchive()
   await clearSession()
   await count('spent',0)
+  await settings(true)
+  await click(off)
+  passed('profiles without a saved preference can still read and clear existing traces')
   assert.equal((await ledger()).filter(r=>r.sessionId==='spent').length,0)
   assert.ok((await ledger()).some(r=>r.sessionId==='paused'))
   const carry=await page.evaluate(()=>JSON.parse(localStorage.getItem('dsh-nextcue.budget-carry.v1')))

@@ -20,7 +20,7 @@ npm run release:check
 
 修改 `src/` 中的 TypeScript 或 TSX，构建会重新生成 `lib/`。开发时可用 `pnpm watch`。修改宿主模块或安装包文件后，请运行 `npm run release:check` 验证安装包。如需验证与特定 Harness Web 依赖的兼容性，设置 `DSH_HARNESS_ROOT` 为已安装依赖的 Harness 源码根目录并再次运行 `npm test`。
 
-CI 会校验 PR 的目标分支、隐私、代码和安装包。可以在 **Actions → CI** 下载 `.tgz` 和 SHA-256 校验文件。提交或合并 PR 不会发布版本。
+CI 会校验 PR 的目标分支、隐私、代码、安装包和 SHA-256 摘要。公开仓库的常规 CI 不上传安装包。需要测试包时，维护者可在 **Actions → Release → Run workflow** 手动打包。提交、合并 PR 和手动演练均不会发布版本。
 
 ## 翻译与界面文案
 
@@ -50,7 +50,7 @@ CI 会校验 PR 的目标分支、隐私、代码和安装包。可以在 **Acti
 
 Use Node.js 26 and pnpm 12.26.0. Run the commands above at the repository root. After installation, the checks run without a provider key, a live session or a Harness checkout. Edit TypeScript and TSX in `src/`. The build replaces `lib/`. Use `pnpm watch` while iterating. For optional integration checks, set `DSH_HARNESS_ROOT` to a Harness checkout with its web dependencies installed and rerun `npm test`.
 
-CI checks PR routing, privacy, code and packaging. Download the `.tgz` and SHA-256 checksum from **Actions → CI**. Opening or merging a PR never publishes a release.
+CI checks PR routing, privacy, code, packaging and the SHA-256 checksum. Routine CI skips package uploads in public repositories. Maintainers can build a downloadable test package under **Actions → Release → Run workflow**. Opening or merging a PR and running a manual rehearsal never publish a release.
 
 ### Translations
 

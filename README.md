@@ -117,7 +117,9 @@ DeepSeek Harness supplies the conversation, task progress, tool results and curr
 
 - **Model calls.** Automatic suggestions start with an estimated budget of 100,000 tokens per day. Manual requests are billed separately from that budget.
 - **Model input.** NextCue can send up to 12 visible messages, relevant task and tool facts, up to eight recent intent labels, and any configured draft tone or custom rules to your session model.
-- **Local history.** **Keep trace history** is on by default. Traces can contain code, prompts and raw replies. They have no automatic expiry and NextCue adds no encryption. Turning the setting off affects new traces. To remove existing ones, open the sidebar gear and choose **Session archive → Clear session records**.
+- **Local history.** **Keep trace history** is off by default. While it is off, NextCue keeps new trace text in the current window for up to 15 minutes. Local usage statistics are separate.
+- **Optional archiving.** To keep traces, turn on **Settings → NextCue → General → Keep trace history**. NextCue stores prompts, raw replies and drafts, including blocked drafts, on this device until you clear them. They may contain conversations or code. NextCue adds no encryption.
+- **Existing records.** Turning archiving off stops new saves and leaves existing traces intact. To delete all NextCue records for the current session, open the sidebar gear and choose **Clear session records**. Your conversation stays intact.
 
 ## Contributing
 
