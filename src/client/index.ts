@@ -8,7 +8,7 @@ import { mountArchive } from './trace-archive.js'
 import { clearPrompts, forgetPrompt } from './trace-prompt.js'
 import { clearExamples } from './trace-examples.js'
 import { NextCueSettings, SETTINGS_CSS } from './settings.js'
-import { NS, mountSettingsSync } from './store.js'
+import { NS, PLUGIN_NAME, mountSettingsSync } from './store.js'
 import { dictionaries, type Translate } from './locale.js'
 import { clearAllManual, resetRecordState } from './ledger.js'
 import { clearModelCue, modelCues, modelRpc, setModelRpc, type SuggestionRpc } from './model-state.js'
@@ -166,7 +166,7 @@ export default {
     register({ name: 'conversation.input.right', id: 'dsh-nextcue-trigger', order: -10, locale: NS }, NextCueTrigger)
     register({ name: 'conversation.input.overlay', id: 'dsh-nextcue-picker', order: 25, locale: NS }, NextCuePicker)
     register({ name: 'conversation.composer.dock', id: 'dsh-nextcue-hint', order: 50, locale: NS }, NextCueHint)
-    register({ name: 'settings.section', id: 'nextcue', order: 30, label: 'NextCue', locale: NS }, NextCueSettings)
+    register({ name: 'settings.section', id: 'nextcue', order: 30, label: PLUGIN_NAME, locale: NS }, NextCueSettings)
     register({ name: 'settings.section.icon', id: 'nextcue' }, NextCueSettingsIcon)
   },
 }

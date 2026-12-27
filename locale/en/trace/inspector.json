@@ -92,7 +92,7 @@
   "missingPrompt": "No prompt text is available for this request.",
   "missingSnapshot": "No environment snapshot was recorded.",
   "nextPassage": "Next passage",
-  "nextcueClicked": "NextCue clicked",
+  "nextcueClicked": "dsh-nextcue clicked",
   "no": "No",
   "noActiveConstraint": "No active constraint",
   "noLabel": "No",

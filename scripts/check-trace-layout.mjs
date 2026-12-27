@@ -39,7 +39,7 @@ const file = join(dest,'trace.html')
 writeFileSync(file,`<!doctype html><html lang="zh"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>NextCue ${version} · 离线示例</title>
+<title>dsh-nextcue ${version} · 离线示例</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;--dsw-alias-bg-layer-1:#171719;--dsw-alias-label-primary:#f0f0f2;
 --dsw-alias-label-secondary:#b4b5bc;--dsw-alias-border-l2:#34353a;--dsw-alias-state-business-primary:#84afff;background:#0e0f11}
@@ -51,7 +51,7 @@ form select{background:var(--dsw-alias-bg-layer-1);font:inherit;border:1px solid
 aside{margin:0 auto;flex:1;min-height:0;width:min(100%,var(--width));background:var(--dsw-alias-bg-layer-1)}
 html[data-bare] form{display:none}html[data-bare] aside{width:100%}
 [data-composer-card],[data-nextcue-picker]{position:fixed!important;top:-3000px!important;width:450px;visibility:hidden}
-</style><body><form><span>NextCue ${version} · 离线示例</span>
+</style><body><form><span>dsh-nextcue ${version} · 离线示例</span>
 <select name="case" aria-label="数据场景"><option value="branches">执行主线</option><option value="journey">填入与发送</option><option value="filtered">校验过滤</option>
 <option value="multiple">多次返回</option><option value="alternative">自动备选</option><option value="ranked">偏好调序</option><option value="silent">模型静默</option>
 <option value="retracted">整批撤回</option><option value="long">长句推荐</option><option value="wait">本地等待</option><option value="blocked">首选被拦截</option><option value="compact">旧版记录</option><option value="reuse">重复展示</option><option value="example">候选与引用</option>

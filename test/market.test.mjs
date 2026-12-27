@@ -65,11 +65,17 @@ test('market screenshots must be distinct README attachments and exclude the dem
   }
 })
 
-test('market details use the bundled README for each language', () => {
+test('market details, README headings and UI labels use the package name in both languages', () => {
   for (const [lang, file] of [['en', 'README.md'], ['zh', 'README.zh-CN.md']]) {
     const { meta: locale } = JSON.parse(read('locale/' + lang + '.json'))
     assert.equal(locale.detail, file)
     assert.ok(meta.files.includes(file))
-    assert.ok(locale.title.trim() && locale.description.trim())
+    assert.equal(locale.title, meta.name)
+    assert.ok(locale.description.trim())
+    assert.ok(read(file).split('\n')[0].endsWith(' ' + meta.name + '</h1>'))
+    for (const [catalog, key] of [['composer', 'trigger.name'], ['settings', 'settings.label']]) {
+      const messages = JSON.parse(read('locale/' + lang + '/' + catalog + '.json'))
+      assert.equal(messages[key], meta.name)
+    }
   }
 })

@@ -20,7 +20,7 @@ export function loadClientRuntime() {
   if (runtime?.manifest === manifest) return runtime
   try {
     // createRequire also accepts nonexistent paths. A misspelled Harness root
-    // must fail instead of resolving NextCue's own dependencies from a parent.
+    // must fail instead of resolving dsh-nextcue's own dependencies from a parent.
     if (harness) readFileSync(manifest, 'utf8')
     const web = createRequire(manifest)
     const { JSDOM, VirtualConsole } = web('jsdom')
@@ -32,8 +32,8 @@ export function loadClientRuntime() {
     if (!['MODULE_NOT_FOUND', 'ENOENT'].includes(cause.code)) throw cause
     const setup = harness
       ? 'Check DSH_HARNESS_ROOT and install the Harness web dependencies.'
-      : 'Run pnpm install --frozen-lockfile --ignore-scripts in NextCue.'
-    throw new Error(`NextCue browser test assets are missing. ${setup} Run npm run build before testing.`, { cause })
+      : 'Run pnpm install --frozen-lockfile --ignore-scripts in dsh-nextcue.'
+    throw new Error(`dsh-nextcue browser test assets are missing. ${setup} Run npm run build before testing.`, { cause })
   }
 }
 
@@ -91,7 +91,7 @@ export async function runClient({
         !item || item.id !== row.cueId || item.source !== row.source || span.title !== item.text?.[lang] ||
         typeof item.insert?.[lang] !== 'string' || !item.insert[lang].trim() ||
         (model && item.insert[lang] !== item.text[lang])) {
-      throw new Error('Exposure could not be matched to a committed NextCue candidate')
+      throw new Error('Exposure could not be matched to a committed dsh-nextcue candidate')
     }
     const source = model ? 'model' : 'rule'
     const text = item.insert[lang]
@@ -141,7 +141,7 @@ export async function runClient({
     cue.runInContext(context)
     // Cross-realm promises need a full microtask checkpoint before render.
     await new Promise(resolve => setImmediate(resolve))
-    if (!mounted || !Ghost) throw new Error('Missing NextCue remote or overlay')
+    if (!mounted || !Ghost) throw new Error('Missing dsh-nextcue remote or overlay')
     const input = { draft, phase: 'plain', attachmentIds: [], queue: [] }
     const session = { running, pendingSubmissions: [], promptError: null }
     const props = {
@@ -151,7 +151,7 @@ export async function runClient({
     }
     root = window.ReactDOM.createRoot(window.document.getElementById('slot'))
     startedAt = performance.now()
-    timeout = setTimeout(() => fail(new Error('NextCue client observation timed out')), timeoutMs)
+    timeout = setTimeout(() => fail(new Error('dsh-nextcue client observation timed out')), timeoutMs)
     window.ReactDOM.flushSync(() => root.render(window.React.createElement(Ghost, props)))
     if (attempted) await done
     // The terminal ledger write can precede the final React update. Keep

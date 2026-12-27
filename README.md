@@ -1,4 +1,4 @@
-<h1 align="center"><img src="assets/icon.svg" width="52" alt="" valign="middle" /> NextCue</h1>
+<h1 align="center"><img src="assets/icon.svg" width="52" alt="" valign="middle" /> dsh-nextcue</h1>
 
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
@@ -18,23 +18,23 @@
 
 https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
-## NextCue at a glance
+## dsh-nextcue at a glance
 
-1. **Flexible prediction strategies** — NextCue uses the conversation and task progress to choose among [six directions](#six-prediction-directions) (Continue, Clarify, Explore, Apply, Verify and Refine). It can suggest the next unfinished step, resume a plan after a side question or adapt when requirements change.
+1. **Flexible prediction strategies** — dsh-nextcue uses the conversation and task progress to choose among [six directions](#six-prediction-directions) (Continue, Clarify, Explore, Apply, Verify and Refine). It can suggest the next unfinished step, resume a plan after a side question or adapt when requirements change.
 2. **End-to-end observability** — [Trace a prediction](#observability) to its sources, compare candidate scores and see why a draft was blocked. Track latency, token usage and how often you insert, edit or send a suggestion.
 3. **Personalized suggestions** — Turn automatic suggestions on or off, set a daily token budget for them and write custom rules to fit your workflow. We plan to add more controls over time.
-4. **From Next Intent to Next Cue** — Our goal is to go beyond drafting your next message and offer timely prompts when a decision or a check needs your attention.
+4. **Timely prompts** — Our goal is to go beyond drafting your next message and offer timely prompts when a decision or a check needs your attention.
 
 ## Quick start
 
-NextCue targets DeepSeek Harness `0.3.0-rc.5`. Windows, macOS and Linux use the same package.
+dsh-nextcue targets DeepSeek Harness `0.3.0-rc.5`. Windows, macOS and Linux use the same package.
 
 1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file.
-2. Verify the SHA-256 digest, then extract the archive to a permanent location. In Harness, open **Plugins → Add plugin**, select the extracted `package` folder containing `package.json` and enable NextCue.
+2. Verify the SHA-256 digest, then extract the archive to a permanent location. In Harness, open **Plugins → Add plugin**, select the extracted `package` folder containing `package.json` and enable dsh-nextcue.
 3. Choose a session model, finish a chat turn and leave the composer empty.
-4. Click **NextCue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
+4. Click **dsh-nextcue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
 
-**Manual by default.** To see inline drafts, enable **Settings → NextCue → General → Automatic suggestions**. Both modes use the current session model and may incur charges. [Cost and privacy](#cost-and-privacy)
+**Manual by default.** To see inline drafts, enable **Settings → dsh-nextcue → General → Automatic suggestions**. Both modes use the current session model and may incur charges. [Cost and privacy](#cost-and-privacy)
 
 ### Build from source
 
@@ -49,7 +49,7 @@ pnpm build
 
 ## Six prediction directions
 
-Suppose login slows under load and the assistant suspects database connection pool exhaustion. You might want to understand the cause, test the hypothesis, or keep working through a plan. NextCue distinguishes six directions when the task is still open.
+Suppose login slows under load and the assistant suspects database connection pool exhaustion. You might want to understand the cause, test the hypothesis, or keep working through a plan. dsh-nextcue distinguishes six directions when the task is still open.
 
 | Direction | When it fits | Example next message |
 | --- | --- | --- |
@@ -70,11 +70,11 @@ Select **View trace** in the upper right of the picker to see how the model rank
 
 ## Prediction strategy
 
-**“Stay on this step. What should I measure?”** changes the prediction. In the next turn of the same login investigation, NextCue offers one follow-up about measurement.
+**“Stay on this step. What should I measure?”** changes the prediction. In the next turn of the same login investigation, dsh-nextcue offers one follow-up about measurement.
 
 ![The user asks to stay on this step. The inline draft asks for one concrete measurement result.](https://github.com/user-attachments/assets/a937ce26-e211-42e4-9190-9f7cb9a79959)
 
-| What happened | How NextCue decides what comes next |
+| What happened | How dsh-nextcue decides what comes next |
 | --- | --- |
 | **A task spans several turns** | Checks the plan against completed work and suggests the next unfinished step. |
 | **You interrupt with a side question** | Checks what was finished before the detour. Once the question is answered, it can return to the remaining plan. |
@@ -86,7 +86,7 @@ Select **View trace** in the upper right of the picker to see how the model rank
 
 ## Observability
 
-Open **View trace** in the picker or select **NextCue** in the right sidebar. Follow a suggestion from the messages it used to the draft that appeared.
+Open **View trace** in the picker or select **dsh-nextcue** in the right sidebar. Follow a suggestion from the messages it used to the draft that appeared.
 
 ![Turn 2 shows the Refine draft alongside its user and assistant sources, validation checks and display outcome.](https://github.com/user-attachments/assets/ed427990-0956-40ad-ab29-a74ac56a6815)
 
@@ -110,21 +110,21 @@ Both turns showed suggestions. Neither draft was inserted in this replay. The fi
 
 ![Overview shows two requests, token usage, host latency, two shown turns and zero insertions.](https://github.com/user-attachments/assets/8075f9b6-5313-481f-b8c1-508f05f730c8)
 
-Replaying a saved trace makes no new model call. The screenshots use synthetic conversations and recorded DeepSeek Flash responses. We captured the trace and overview panels by replaying the examples in the NextCue client offline.
+Replaying a saved trace makes no new model call. The screenshots use synthetic conversations and recorded DeepSeek Flash responses. We captured the trace and overview panels by replaying the examples in the dsh-nextcue client offline.
 
 ## Architecture
 
-DeepSeek Harness supplies the conversation, task progress, tool results and current session model. The NextCue host uses this context and your rules to request drafts, then checks their sources, constraints and scores. The client shows a suggestion only if the turn is still current and the composer is empty. You decide what to send.
+DeepSeek Harness supplies the conversation, task progress, tool results and current session model. The dsh-nextcue host uses this context and your rules to request drafts, then checks their sources, constraints and scores. The client shows a suggestion only if the turn is still current and the composer is empty. You decide what to send.
 
 ![The client manages suggestions, preferences and traces. The host guides prediction across six directions and validates drafts. DeepSeek Harness provides session events, tool results and model replies.](https://github.com/user-attachments/assets/12144aef-5f93-4a92-ac90-ead40c138f6a)
 
 ## Cost and privacy
 
 - **Model calls.** Automatic suggestions start with an estimated budget of 100,000 tokens per day. Manual requests are billed separately from that budget.
-- **Model input.** NextCue can send up to 12 visible messages, relevant task and tool facts, up to eight recent intent labels, and any configured draft tone or custom rules to your session model.
-- **Local history.** **Keep trace history** is off by default. While it is off, NextCue keeps new trace text in the current window for up to 15 minutes. Local usage statistics are separate.
-- **Optional archiving.** To keep traces, turn on **Settings → NextCue → General → Keep trace history**. NextCue stores prompts, raw replies and drafts, including blocked drafts, on this device until you clear them. They may contain conversations or code. NextCue adds no encryption.
-- **Existing records.** Turning archiving off stops new saves and leaves existing traces intact. To delete all NextCue records for the current session, open the sidebar gear and choose **Clear session records**. Your conversation stays intact.
+- **Model input.** dsh-nextcue can send up to 12 visible messages, relevant task and tool facts, up to eight recent intent labels, and any configured draft tone or custom rules to your session model.
+- **Local history.** **Keep trace history** is off by default. While it is off, dsh-nextcue keeps new trace text in the current window for up to 15 minutes. Local usage statistics are separate.
+- **Optional archiving.** To keep traces, turn on **Settings → dsh-nextcue → General → Keep trace history**. dsh-nextcue stores prompts, raw replies and drafts, including blocked drafts, on this device until you clear them. They may contain conversations or code. dsh-nextcue adds no encryption.
+- **Existing records.** Turning archiving off stops new saves and leaves existing traces intact. To delete all dsh-nextcue records for the current session, open the sidebar gear and choose **Clear session records**. Your conversation stays intact.
 
 ## Contributing
 

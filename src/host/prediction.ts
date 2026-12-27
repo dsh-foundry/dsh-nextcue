@@ -57,9 +57,9 @@ export { selectTodos }
 // The model sees user/assistant turns and facts, never a proposed draft.
 export function predictionFacts(request: PredictionContext, memory: readonly string[]) {
   const { task, allowedRefs, constraints } = request
-  if (!task) throw new Error('Cannot build a prompt for a finished NextCue request')
+  if (!task) throw new Error('Cannot build a prompt for a finished dsh-nextcue request')
   const safe = modelTask(task.goal, task.todos)
-  if (!safe) throw new TypeError('Invalid NextCue task')
+  if (!safe) throw new TypeError('Invalid dsh-nextcue task')
   const refs = allowedRefs.filter(ref => typeof ref === 'string')
   const intents = memory.slice(-MAX_MEMORY).filter(intent => INTENTS.has(intent))
   const phrasing = phrasingOf(request.phrasing)

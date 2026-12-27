@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { PLUGIN_NAME } from './store.js'
 import { type DecisionTrace, type Direction } from '../host/decision-trace.js'
 import { locate, type Inspection } from './prompt-inspector.js'
 import { snippet } from './trace-fragment.js'
@@ -105,7 +106,7 @@ export function PromptRouteView({ trace,d,language,inspection,replay,outline,bra
         </div>
         <div className="nt-route-key">{tr('returnedDirectionsLegend')}</div>
       </details>}
-    <div className="nt-row"><code>NextCue {traceBuild(d.call?.build)}</code>
+    <div className="nt-row"><code>{PLUGIN_NAME} {traceBuild(d.call?.build)}</code>
       {trajectory && <button type="button" className="nt-link" onClick={()=>open({message:trajectory.message,start:trajectory.start})}>
         {tr('trajectory')} ↗</button>}
       {snapshot && <button type="button" className="nt-link" data-request-prompt="" onClick={()=>open()}>{tr('thisPrompt')} ↗</button>}

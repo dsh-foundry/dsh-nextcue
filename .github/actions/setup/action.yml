@@ -1,0 +1,28 @@
+name: Set up plugin dependencies
+description: Install pinned Node.js and pnpm and restore the locked dependency store
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '26.14.0'
+        package-manager-cache: false
+    - name: Install pnpm
+      shell: bash
+      run: |
+        npm install --global --ignore-scripts --no-audit --no-fund \
+          --fetch-retries=2 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=10000 pnpm@12.26.0
+    # Only cache the content-addressed store. No node_modules, credentials,
+    # compiled plugin or test outputs are shared between jobs.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/pnpm-store
+        key: pnpm-12.26.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+    - name: Install locked dependencies
+      shell: bash
+      env:
+        pnpm_config_fetch_retries: '2'
+        pnpm_config_fetch_retry_mintimeout: '2000'
+        pnpm_config_fetch_retry_maxtimeout: '10000'
+        pnpm_config_verify_store_integrity: 'true'
+      run: pnpm install --store-dir "$RUNNER_TEMP/pnpm-store" --frozen-lockfile --ignore-scripts
