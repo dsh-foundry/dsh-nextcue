@@ -26,8 +26,9 @@ DeepSeek Harness compatibility is declared independently through `engines.dsh` i
 
 ## Automation
 
-- **CI** checks PRs and pushes to `develop` and `main`. It tests both plugin entry points and verifies the `.tgz` and SHA-256 checksum on every run. Only private repositories upload these files during routine CI. PRs to `main` must come from this repository’s `develop`.
+- **CI** checks PRs and pushes to `develop` and `main`. PRs to `main` must come from this repository’s `develop`. Public CI tests the package on Ubuntu without uploading it. Private CI also uploads the package for cross-platform checks.
 - **Release → Run workflow** rehearses the build without publishing. Leave `beta_version` empty for the checked-in version, or select `develop` and enter a preview such as `0.2.0-beta.1`. The override stays on the runner.
+- **Package verification** runs on every Release build, including rehearsals. Ubuntu stages one candidate. Linux, macOS and Windows download the same artifact by ID, verify the tarball and checksum file against the build digest, then install offline and test both plugin entry points and runtime behavior. The runners never rebuild the plugin. All three must pass before GitHub or npm publication.
 - A new `vX.Y.Z[-beta.N]` tag must match the package version, channel and branch tip. Private builds stop at the downloadable artifact.
 - **GitHub Releases** use protected tags in the public repository. Configure the `preview` environment with one tag rule `v*.*.*-beta.*` and `production` with one tag rule `v*.*.*`. Stable releases require a reviewed `NEXTCUE_PRODUCTION_APPROVAL` environment secret matching the version, commit and archive digest.
 - **npm** uses the same archive. Bootstrap the package once from the verified GitHub asset using the matching npm tag. Configure trusted publishing for `release.yml` and the `npm` environment (one tag rule `v*.*.*`), then set the repository variable `NEXTCUE_NPM_PACKAGE=dsh-nextcue`. Retries verify the existing bytes and dist-tag.

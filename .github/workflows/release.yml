@@ -68,13 +68,13 @@ jobs:
           npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.26.0
           pnpm install --frozen-lockfile --ignore-scripts
           npm run check
-      - name: Check tag, pack twice, smoke test and checksum
+      - name: Check tag, pack one candidate, smoke test and checksum
         id: stage
         shell: bash
         run: |
           tag="v$(node -p "require('./package.json').version")"
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then tag="$GITHUB_REF_NAME"; fi
-          node scripts/release.mjs "$tag" "$RUNNER_TEMP/release" > "$RUNNER_TEMP/result.json"
+          node scripts/release.mjs "$tag" "$RUNNER_TEMP/release" --single-pack > "$RUNNER_TEMP/result.json"
           jq -r '"channel=\(.channel)\nfilename=\(.filename)\nsha256=\(.sha256)"' "$RUNNER_TEMP/result.json" | tee -a "$GITHUB_OUTPUT"
           git diff --quiet
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then git diff --cached --quiet HEAD; fi
@@ -101,8 +101,16 @@ jobs:
           node scripts/release-guards.mjs "$TARGET"
           if [[ "$NPM_PACKAGE" == dsh-nextcue ]]; then node scripts/release-guards.mjs npm; fi
 
-  github-release:
+  platforms:
     needs: build
+    uses: ./.github/workflows/verify-package.yml
+    with:
+      artifact: ${{ needs.build.outputs.artifact }}
+      filename: ${{ needs.build.outputs.filename }}
+      sha256: ${{ needs.build.outputs.sha256 }}
+
+  github-release:
+    needs: [build, platforms]
     if: >-
       github.event_name == 'push' && github.ref_type == 'tag' && github.event.created &&
       github.repository == 'dsh-foundry/dsh-nextcue' && github.event.repository.visibility == 'public' &&
@@ -163,7 +171,7 @@ jobs:
   # Bootstrap a new npm package with the exact GitHub asset and account 2FA.
   # Enable this job only after configuring npm trusted publishing for release.yml.
   npm:
-    needs: [build, github-release]
+    needs: [build, platforms, github-release]
     if: >-
       github.event_name == 'push' && github.ref_type == 'tag' && github.event.created &&
       github.repository == 'dsh-foundry/dsh-nextcue' && github.event.repository.visibility == 'public' &&
