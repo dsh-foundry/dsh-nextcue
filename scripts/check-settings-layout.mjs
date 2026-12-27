@@ -340,7 +340,7 @@ function savePreview() {
   writeFileSync(file, `<!doctype html>
 <html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
-<title>NextCue · 设置预览</title><style>${style}
+<title>dsh-nextcue · 设置预览</title><style>${style}
 body{background:var(--dsw-alias-bg-base);padding:clamp(4px,3vw,44px) 6px}
 #frame{margin:auto;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);border-radius:20px;width:min(calc(var(--width) + 34px),100%)}
 #settings{width:100%}body.audit #frame{width:calc(var(--width) + 34px)}
@@ -351,7 +351,7 @@ strong{font-size:18px}
 nav select{font:inherit;font-size:12px;color:inherit;cursor:pointer;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:7px;padding:5px 8px}
 pre{white-space:pre-wrap}
 </style><body data-ds-dark-theme><main id="frame" style="--width:564px">
-<header><strong>NextCue</strong><span id="caption"></span><nav>
+<header><strong>dsh-nextcue</strong><span id="caption"></span><nav>
 <select id="lang" aria-label="语言"><option value="zh">中文</option><option value="en">English</option></select>
 <select id="theme" aria-label="主题"><option value="dark">深色 / Dark</option><option value="light">浅色 / Light</option></select>
 <select id="width" aria-label="面板宽度"><option>320</option><option>390</option><option selected>564</option><option>900</option></select>

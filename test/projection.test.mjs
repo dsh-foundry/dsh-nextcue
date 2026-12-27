@@ -259,6 +259,6 @@ test('prompt serialization selects only scalar fields from tasks, nested facts a
     lastToolFailure: { category: 'tests', exitCode: 1 }, editedFiles: { code: 1, docs: 0, tests: 1, config: 0 },
     restrictions: ['noTools'], allowedRefs: ['#7'], priorAcceptedIntents: ['draft-plan'],
   })
-  assert.throws(() => prompt({ ...input, task: { ...task, goal: { ...goal, phase: extra } } }), /Invalid NextCue task/)
-  assert.throws(() => prompt({ ...input, task: { ...task, todos: [{ ...todo, content: extra }] } }), /Invalid NextCue task/)
+  assert.throws(() => prompt({ ...input, task: { ...task, goal: { ...goal, phase: extra } } }), /Invalid dsh-nextcue task/)
+  assert.throws(() => prompt({ ...input, task: { ...task, todos: [{ ...todo, content: extra }] } }), /Invalid dsh-nextcue task/)
 })

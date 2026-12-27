@@ -92,7 +92,7 @@
   "missingPrompt": "此请求没有可用的 Prompt 原文。",
   "missingSnapshot": "此记录未保存当时的环境状态。",
   "nextPassage": "下一个片段",
-  "nextcueClicked": "点击 NextCue",
+  "nextcueClicked": "点击 dsh-nextcue",
   "no": "无",
   "noActiveConstraint": "未命中限制",
   "noLabel": "不符合",

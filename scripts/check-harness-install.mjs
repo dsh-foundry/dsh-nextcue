@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Exercise trusted, already verified NextCue tarballs in disposable Harness profiles.
+// Exercise trusted, already verified dsh-nextcue tarballs in disposable Harness profiles.
 // No owner profile, API keys, external package registry or browser is needed.
 import assert from 'node:assert/strict'
 import { execFile, execFileSync, spawn } from 'node:child_process'
@@ -34,7 +34,7 @@ export function readArchive(path) {
   const channel = releaseChannel(meta.version)
   for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies', 'bundleDependencies', 'bin']) assert.ok(!meta[key], 'unexpected dependency or binary')
   for (const key of ['preinstall', 'install', 'postinstall', 'prepare']) assert.ok(!meta.scripts?.[key], 'unexpected package hook')
-  assert.equal(meta.dsh?.bundle?.patch, './cordis.patch.yml', 'missing NextCue bundle')
+  assert.equal(meta.dsh?.bundle?.patch, './cordis.patch.yml', 'missing dsh-nextcue bundle')
   assert.equal(meta.private, undefined, 'candidate must be a distribution build')
   assert.ok(meta.author === 'ai-zen-future' && meta.repository?.url === repository, 'unexpected package source')
   const patch = read('cordis.patch.yml').toString('utf8').replace(/\s+/gu, ' ').trim()

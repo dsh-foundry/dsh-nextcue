@@ -118,7 +118,7 @@ test('the Cordis patch cannot alias another plugin on install or removal', async
   }
 })
 
-test('missing runtime, symlinks and invalid locale detail paths fail before packaging', async t => {
+test('missing runtime, symlinks and invalid locale metadata fail before packaging', async t => {
   const fixture1 = fixture(t)
   const engine = join(fixture1.source, 'lib/host/engine.js')
   rmSync(engine)
@@ -126,10 +126,16 @@ test('missing runtime, symlinks and invalid locale detail paths fail before pack
   symlinkSync('index.js', engine)
   await assert.rejects(verifyPackage(fixture1), /not a regular source file/)
   const fixture2 = fixture(t)
-  writeFileSync(join(fixture2.source, 'locale/en.json'), JSON.stringify({meta:{
-    title:'NextCue', description:'NextCue plugin', detail:'README.zh-CN.md',
+  const locale = join(fixture2.source, 'locale/zh.json')
+  const metadata = JSON.parse(readFileSync(locale))
+  metadata.meta.title = 'other display name'
+  writeFileSync(locale, JSON.stringify(metadata))
+  await assert.rejects(verifyPackage(fixture2), /invalid display name for zh/)
+  const fixture3 = fixture(t)
+  writeFileSync(join(fixture3.source, 'locale/en.json'), JSON.stringify({meta:{
+    title:'dsh-nextcue', description:'dsh-nextcue plugin', detail:'README.zh-CN.md',
   }}))
-  await assert.rejects(verifyPackage(fixture2), /invalid detail path for en/)
+  await assert.rejects(verifyPackage(fixture3), /invalid detail path for en/)
 })
 
 test('an unreviewed extra runtime file is blocked even if the wildcard allows it', async t => {

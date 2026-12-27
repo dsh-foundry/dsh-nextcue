@@ -525,7 +525,7 @@ test('ordinary suggestions infer intent from basis without weakening evidence or
   assert.equal(await service.suggest('s'), null)
 })
 
-test('only manual NextCue activates a cold session and checks its identity after activation', async () => {
+test('only manual dsh-nextcue activates a cold session and checks its identity after activation', async () => {
   for (const stale of [true, false]) {
     let live, activated = 0, calls = 0
     const ctx = {

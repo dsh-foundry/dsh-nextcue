@@ -72,7 +72,8 @@ export function checkMetadata(dir) {
   assert.match(read(dir, iconPath), /^<svg\b/u)
   for (const [lang, path] of Object.entries(detail)) {
     const { meta: locale } = JSON.parse(read(dir, 'locale/' + lang + '.json'))
-    assert.ok(locale.title?.trim() && locale.description?.trim(), 'missing ' + lang + ' metadata')
+    assert.equal(locale.title, meta.name, 'invalid display name for ' + lang)
+    assert.ok(locale.description?.trim(), 'missing ' + lang + ' description')
     assert.equal(locale.detail, path, 'invalid detail path for ' + lang)
     const doc = read(dir, path)
     assert.match(doc, lang === 'zh' ? /^## 快速开始$/mu : /^## Quick start$/mu)

@@ -35,7 +35,7 @@ try {
   // CI already runs them on the build machine before uploading the archive.
   const buildOnly = new Set([
     'feedback.test.mjs', 'harness-install.test.mjs', 'locale.test.mjs', 'market.test.mjs',
-    'release.test.mjs', 'trace-markdown.test.mjs', 'verify-package.test.mjs',
+    'release.test.mjs', 'release-flow.test.mjs', 'retry-runner.test.mjs', 'trace-markdown.test.mjs', 'verify-package.test.mjs',
   ])
   for (const dir of ['test', 'scripts/fixtures']) {
     cpSync(join(root, dir), join(installed, dir), { recursive: true })

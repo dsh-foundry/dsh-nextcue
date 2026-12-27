@@ -1,4 +1,4 @@
-/** The subset of the Harness plugin context used by NextCue. Host APIs stay external. */
+/** The subset of the Harness plugin context used by dsh-nextcue. Host APIs stay external. */
 import type { NextCue, StartOptions, StartResult, SuggestionApi, TokenUsage, Trigger } from '../types.js'
 import type { Dialogue } from './history.js'
 import type { nextCueProjectionDefinition } from './projection.js'

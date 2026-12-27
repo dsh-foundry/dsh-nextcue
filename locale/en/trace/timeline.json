@@ -107,7 +107,7 @@
   "nextBranch": "Next branch",
   "nextEvent": "Next event",
   "nextIncompleteStep": "Skip completed work · advance one step",
-  "nextcueClicked": "NextCue clicked",
+  "nextcueClicked": "dsh-nextcue clicked",
   "noModelCall": "No model call",
   "noModelRequest": "No model request",
   "noNewUsage": "No new usage",

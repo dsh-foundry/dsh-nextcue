@@ -107,11 +107,13 @@ async function mount(t, { delayed = false, rejectBody = false } = {}) {
   }
 }
 
-test('NextCue registers one session tab and guide, forwards visibility and revision, and disposes all trace seats', async t => {
+test('dsh-nextcue registers one session tab and guide, forwards visibility and revision, and disposes all trace seats', async t => {
   const h = await mount(t), entry = h.definition()
   assert.equal(entry.id, id)
   assert.equal(entry.kind, id)
-  assert.equal(entry.guide[0].title(), 'NextCue')
+  assert.equal(entry.title(), 'dsh-nextcue')
+  assert.equal(entry.guide[0].title(), entry.title())
+  assert.equal(h.slots.get(tab + '.title')().props.children, entry.title())
   assert.match(entry.guide[0].description(), /时间线/)
   assert.equal(h.specs.get(tab).key, id)
   assert.equal(h.specs.get(tab + '.title').key, id)

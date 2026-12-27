@@ -58,12 +58,12 @@ test('invalid archives fail before launching any Harness process', async t => {
     [{ dependencies:{ unreviewed:'1.0.0' } }, /dependency/],
     [{ bundledDependencies:['unreviewed'] }, /dependency/],
     [{ scripts:{ prepare:'unexpected' } }, /hook/],
-    [{ dsh:{} }, /missing NextCue bundle/],
+    [{ dsh:{} }, /missing dsh-nextcue bundle/],
   ]) await assert.rejects(lifecycle(pack('0.1.0', overrides)), message)
   assert.throws(() => readArchive(pack('0.1.0', {}, 'other')), /bundle identity/)
 })
 
-test('the candidate and prior must both come from the NextCue project', t => {
+test('the candidate and prior must both come from the dsh-nextcue project', t => {
   const pack = archiveFactory(t)
   const target = pack('0.2.0')
   const source = 'git+https://github.com/dsh-foundry/dsh-nextcue.git'

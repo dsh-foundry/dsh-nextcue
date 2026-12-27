@@ -6,7 +6,7 @@
 
 1. 同步默认分支 `develop`，从最新提交创建短期分支，例如 `feat/session-filter` 或 `fix/sidebar-focus`。维护者和有写权限的协作者直接在本仓库创建分支。没有写权限时，先 Fork，再从上游 `develop` 创建分支并推送到自己的 Fork。
 2. 将 PR 的目标设为 `dsh-foundry/dsh-nextcue:develop`。一个改动可以分多次提交。检查通过后，维护者通常用 **Squash and merge** 合并并删除短期分支。无需为每次提交单独开 Issue 或 PR。
-3. 维护者从 `develop` 发布 Beta。稳定版通过本仓库的 `develop` → `main` PR 保留合并提交。推送稳定版标签后，指定维护者须在 **Actions → Release → Review deployments** 批准本次 `production` 部署，才会开始打包。发布后将 `main` 同步回 `develop`。普通贡献只提交到 `develop`。
+3. 合入 `develop` 后自动打包，三平台验证通过后自动发布 Beta。维护者在 DeepSeek Harness 中验收后，从 **Actions → Release → Run workflow** 选择 `develop` 和 `stable`，在 `beta_tag` 中填写完整标签并发起一次正式发布。机器人负责向 `main` 提交 PR、合并和发布。详见[版本管理](VERSIONING.md#版本管理)。
 
 ## 本地开发
 
@@ -20,7 +20,7 @@ npm run release:check
 
 修改 `src/` 中的 TypeScript 或 TSX，构建会重新生成 `lib/`。开发时可用 `pnpm watch`。修改宿主模块或安装包文件后，请运行 `npm run release:check` 验证安装包。如需验证与特定 Harness Web 依赖的兼容性，设置 `DSH_HARNESS_ROOT` 为已安装依赖的 Harness 源码根目录并再次运行 `npm test`。
 
-CI 会校验 PR 目标分支、隐私、代码和安装包。公开仓库的常规 CI 在 Ubuntu 上离线安装测试，不上传安装包。维护者可在 **Actions → Release → Run workflow** 手动打包。Linux、macOS 和 Windows 会下载同一份 `.tgz`，分别核对 SHA-256、离线安装并运行插件测试。请等三个平台都通过后再使用该包。提交、合并 PR 和手动演练均不会发布版本。
+面向 `develop` 的 PR 由 **Verify plugin** 检查隐私、代码和安装包。公开仓库在 Ubuntu 离线安装测试，不上传 PR 安装包。每次发布均由 Linux、macOS 和 Windows 核对同一份安装包的 SHA-256，离线安装并运行插件测试。手动选择默认的 `dry-run` 可演练三平台验证，不创建标签或发布版本。
 
 ## 翻译与界面文案
 
@@ -31,11 +31,11 @@ CI 会校验 PR 目标分支、隐私、代码和安装包。公开仓库的常�
 
 ## 提交变更
 
-请遵循[版本规则](VERSIONING.md)。日常提交和 PR 不改版本号。涉及不兼容变更时，请更新[变更记录](CHANGELOG.md)。
+日常提交无需修改版本号或推送标签。计划开启更高的主版本或次版本时，可在对应功能 PR 中调整 `package.json` 基础号。涉及不兼容变更时，请更新[变更记录](CHANGELOG.md)。
 
 - 每个 PR 解决一个问题，写明原有行为、改动、验证结果和剩余风险。修复缺陷请附上回归测试，界面变化请检查中英文、窄屏和键盘操作。
 - 保留用户对费用与发送的控制。自动调用默认关闭，只有用户操作才能填入草稿或触发手动重试。不得在模型静默时用模板生成候选。
-- 使用合成样本。请勿提交密钥、真实对话、账本、可识别的日志或下载的评测语料。本地离线检查禁止调用模型、读取个人配置或发布归档。修改评测流程时保留独立样本与双人盲评门槛。
+- 使用合成样本。请勿提交密钥、真实对话、账本、可识别的日志或下载的评测语料。本地离线检查禁止调用模型、读取个人配置或发布归档。
 - 只提交有权分享的内容。提交即表示同意以本项目的 [MIT 许可](LICENSE) 提供贡献。新增第三方材料时说明[来源、版本和许可](THIRD_PARTY_NOTICES.md)。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## English
@@ -44,13 +44,13 @@ CI 会校验 PR 目标分支、隐私、代码和安装包。公开仓库的常�
 
 1. Start a short-lived branch such as `feat/session-filter` or `fix/sidebar-focus` from the latest `develop`, the default branch. Maintainers and collaborators with write access can push their branch here. Otherwise, fork the project, branch from upstream `develop` and push to your fork.
 2. Target `dsh-foundry/dsh-nextcue:develop`. Group related commits in one PR. Once checks pass, maintainers normally squash the PR and delete the topic branch. An issue is optional.
-3. Maintainers publish betas from `develop`. For a stable release, merge this repository’s `develop` into `main` via a PR with a merge commit. After the tag push, a designated maintainer must approve that run's `production` deployment in **Actions → Release → Review deployments** before packaging starts. After release, sync `main` back to `develop` without squashing.
+3. Merging into `develop` starts an automatic beta release. Publication requires all three platform checks to pass. After testing it in DeepSeek Harness, a designated maintainer selects `develop` and `stable` in **Actions → Release → Run workflow**, enters the exact `beta_tag` and starts the release. The app handles the PR to `main`, merge and publication. See [Versioning](VERSIONING.md).
 
 ### Local development
 
 Use Node.js 26 and pnpm 12.26.0. Run the commands above at the repository root. After installation, the checks run without a provider key, a live session or a Harness checkout. Edit TypeScript and TSX in `src/`. The build replaces `lib/`. Use `pnpm watch` while iterating. For optional integration checks, set `DSH_HARNESS_ROOT` to a Harness checkout with its web dependencies installed and rerun `npm test`.
 
-CI checks PR routing, privacy, code and packaging. Public CI tests an offline install on Ubuntu without uploading the package. Maintainers can build a downloadable test package under **Actions → Release → Run workflow**. Linux, macOS and Windows each verify the same `.tgz` against the build's SHA-256 digest, install it offline and run the plugin tests. Wait for all three checks to pass before using the package. Opening or merging a PR and running a manual rehearsal never publish a release.
+**Verify plugin** checks privacy, code and packaging on PRs to `develop`. Public CI tests an offline install on Ubuntu without uploading the PR package. On every release, Linux, macOS and Windows verify the same archive by SHA-256, install it offline and run the plugin tests. Select the default `dry-run` for a three-platform rehearsal without tagging or publishing.
 
 ### Translations
 
@@ -61,9 +61,9 @@ CI checks PR routing, privacy, code and packaging. Public CI tests an offline in
 
 ### Changes
 
-Follow the [versioning policy](VERSIONING.md). Leave version bumps to releases and document breaking changes in the [changelog](CHANGELOG.md).
+Leave version numbers and tags alone on routine changes. To start a higher minor or major line, update the base version in `package.json` in the relevant feature PR. Document breaking changes in the [changelog](CHANGELOG.md).
 
 - Keep a PR focused on one problem. Describe the previous behavior, changes, checks and outstanding risks. Include a regression test for fixes. For UI changes check both languages, narrow panels and keyboard navigation.
 - Preserve explicit user control over costs, draft insertion and sending. Keep automatic calls off by default. Retry failed requests only on user action. Respect model abstention.
-- Use synthetic fixtures. Keep keys, real conversations, ledgers, identifying logs and downloaded corpora out of Git and test logs. Offline checks must avoid provider calls, user profiles and publishing. Preserve the independent data and two-reviewer production gate.
+- Use synthetic fixtures. Keep keys, real conversations, ledgers, identifying logs and downloaded corpora out of Git and test logs. Offline checks must avoid provider calls, user profiles and publishing.
 - Contribute only material you may share under the project's [MIT license](LICENSE). Document the source, version and terms of third-party additions. Report security issues [privately](SECURITY.md).

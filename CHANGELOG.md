@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+### Changed
+
+- Use dsh-nextcue consistently in the plugin catalog, settings, sidebar, prompts and documentation. Existing preferences and local history are preserved.
+- Publish verified previews automatically from develop. A maintainer can promote an accepted preview with a single release request.
+- Check one archive on Windows, macOS and Linux and include checksums and verification links in release notes.
+
 ## 0.1.0
 
 ### Added

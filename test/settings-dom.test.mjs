@@ -813,7 +813,7 @@ test('a measured late send is zero timely sends, distinct from missing data', as
   assert.equal(active(ui, 'adoption').querySelector('[data-metric="timelyAuto"] dd').textContent, '0')
 })
 
-test('NextCue language switches the whole settings page and follows external changes independently', async t => {
+test('dsh-nextcue language switches the whole settings page and follows external changes independently', async t => {
   const ui = await mount(t, 'en')
   const { all, click, localStorage, storageEvent } = ui
   const key = 'dsh-nextcue.interface-language.v1'

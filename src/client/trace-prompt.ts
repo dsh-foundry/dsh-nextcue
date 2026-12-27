@@ -1,7 +1,7 @@
 import type { NextCue, NextCueEvent, PreferenceReceipt, PromptTrace } from '../types.js'
 import * as React from 'react'
 import { deletePrompt, eventKey, usePromptRecord } from './trace-archive.js'
-import { isRecord } from './store.js'
+import { PLUGIN_NAME, isRecord } from './store.js'
 import {
   DRAFT_LIMIT, INTENTS, MAX_MEMORY, NATIVE_HISTORY_HEADER, PROMPT_FIELDS, RULES_HEADER, SYSTEM_HEADER,
   readContextReceipt, readPreferenceReceipt,
@@ -84,7 +84,7 @@ function isAnchor(a:unknown):a is Anchor {
       typeof a.scope!=='string' || !['text','data','workspace','external'].includes(a.scope))
 }
 
-// Only a recognized NextCue envelope may prepend a system message. Allow up
+// Only a recognized dsh-nextcue envelope may prepend a system message. Allow up
 // to twelve native dialogue messages, including when custom rules are set.
 function validRoles(messages:Message[],compact?:boolean) {
   if (messages.at(-1)?.role!=='user') return false
@@ -269,7 +269,7 @@ export function splitPrompt(messages: Message[]) {
   }
   let cursor = 0, lineStart = 0, dataEnd = 0, facts = false, packed = false, trajectory = false
   function instructions(end: number) {
-    if (end > cursor) pieces.push({ message:last, start:cursor,end,key:system?'Policy':'NextCue',
+    if (end > cursor) pieces.push({ message:last, start:cursor,end,key:system?'Policy':PLUGIN_NAME,
       source:system?'policy':'rules',value:prompt.slice(cursor,end) })
   }
   // Only accept a recognized layout. A new host format can still be viewed
