@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch: # Rehearsal only, including when a tag is selected.
+    inputs:
+      beta_version:
+        description: 'Optional beta version on develop (X.Y.Z-beta.N). Leave blank to build the checked-in version.'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -41,6 +46,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/release-guards.mjs source
+      - name: Prepare an optional beta on the runner only
+        if: github.event_name == 'workflow_dispatch' && inputs.beta_version != ''
+        env:
+          BETA_VERSION: ${{ inputs.beta_version }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/develop
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          import { releaseChannel } from './scripts/versioning.mjs'
+          const meta = JSON.parse(readFileSync('package.json'))
+          meta.version = process.env.BETA_VERSION
+          assert.equal(releaseChannel(meta.version), 'next', 'Expected X.Y.Z-beta.N')
+          meta.publishConfig.tag = 'next'
+          writeFileSync('package.json', JSON.stringify(meta, null, 2) + '\n')
+          JS
+          git add -- package.json
       - name: Install locked dependencies and check the source
         run: |
           npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.26.0
@@ -54,12 +76,13 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then tag="$GITHUB_REF_NAME"; fi
           node scripts/release.mjs "$tag" "$RUNNER_TEMP/release" > "$RUNNER_TEMP/result.json"
           jq -r '"channel=\(.channel)\nfilename=\(.filename)\nsha256=\(.sha256)"' "$RUNNER_TEMP/result.json" | tee -a "$GITHUB_OUTPUT"
-          git diff --quiet HEAD
+          git diff --quiet
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then git diff --cached --quiet HEAD; fi
           jq -r '"Verified \(.filename) SHA-256 \(.sha256)"' "$RUNNER_TEMP/result.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
-          name: nextcue-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ steps.stage.outputs.filename }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/release/dsh-nextcue-*.tgz
             ${{ runner.temp }}/release/dsh-nextcue-*.tgz.sha256

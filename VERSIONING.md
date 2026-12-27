@@ -27,6 +27,7 @@ DeepSeek Harness compatibility is declared independently through `engines.dsh` i
 ## Automation
 
 - **CI** checks PRs and pushes to `develop` and `main`. It tests both plugin entry points and uploads the verified `.tgz` and SHA-256 file. PRs to `main` must come from this repository’s `develop`.
-- **Release → Run workflow** rehearses the build without publishing. A new `vX.Y.Z[-beta.N]` tag must match the package version, channel and branch tip. Private builds stop at the downloadable artifact.
+- **Release → Run workflow** rehearses the build without publishing. Leave `beta_version` empty for the checked-in version, or select `develop` and enter a preview such as `0.2.0-beta.1`. The override stays on the runner.
+- A new `vX.Y.Z[-beta.N]` tag must match the package version, channel and branch tip. Private builds stop at the downloadable artifact.
 - **GitHub Releases** use protected tags in the public repository. Configure the `preview` environment with one tag rule `v*.*.*-beta.*` and `production` with one tag rule `v*.*.*`. Stable releases require a reviewed `NEXTCUE_PRODUCTION_APPROVAL` environment secret matching the version, commit and archive digest.
 - **npm** uses the same archive. Bootstrap the package once from the verified GitHub asset using the matching npm tag. Configure trusted publishing for `release.yml` and the `npm` environment (one tag rule `v*.*.*`), then set the repository variable `NEXTCUE_NPM_PACKAGE=dsh-nextcue`. Retries verify the existing bytes and dist-tag.
