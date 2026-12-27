@@ -27,20 +27,25 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
 ## Quick start
 
-Build from source with Node.js 26 and pnpm 12.26.0. NextCue targets DeepSeek Harness `0.3.0-rc.5`.
+NextCue targets DeepSeek Harness `0.3.0-rc.5`. Windows, macOS and Linux use the same package.
+
+1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file.
+2. Verify the SHA-256 digest, then extract the archive to a permanent location. In Harness, open **Plugins → Add plugin**, select the extracted `package` folder containing `package.json` and enable NextCue.
+3. Choose a session model, finish a chat turn and leave the composer empty.
+4. Click **NextCue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
+
+**Manual by default.** To see inline drafts, enable **Settings → NextCue → General → Automatic suggestions**. Both modes use the current session model and may incur charges. [Cost and privacy](#cost-and-privacy)
+
+### Build from source
+
+To try changes on `develop`, use Node.js 26 and pnpm 12.26.0. Select the built project root in **Plugins → Add plugin**.
 
 ```sh
-git clone --branch main https://github.com/dsh-foundry/dsh-nextcue.git
+git clone --branch develop https://github.com/dsh-foundry/dsh-nextcue.git
 cd dsh-nextcue
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 ```
-
-1. In Harness, open **Plugins → Add plugin** and select the built project folder.
-2. Choose a session model, finish a chat turn and leave the composer empty.
-3. Click **NextCue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
-
-**Manual by default.** To see inline drafts, enable **Settings → NextCue → General → Automatic suggestions**. Both modes use the current session model and may incur charges. [Cost and privacy](#cost-and-privacy)
 
 ## Six prediction directions
 
@@ -117,7 +122,9 @@ DeepSeek Harness supplies the conversation, task progress, tool results and curr
 
 - **Model calls.** Automatic suggestions start with an estimated budget of 100,000 tokens per day. Manual requests are billed separately from that budget.
 - **Model input.** NextCue can send up to 12 visible messages, relevant task and tool facts, up to eight recent intent labels, and any configured draft tone or custom rules to your session model.
-- **Local history.** **Keep trace history** is on by default. Traces can contain code, prompts and raw replies. They have no automatic expiry and NextCue adds no encryption. Turning the setting off affects new traces. To remove existing ones, open the sidebar gear and choose **Session archive → Clear session records**.
+- **Local history.** **Keep trace history** is off by default. While it is off, NextCue keeps new trace text in the current window for up to 15 minutes. Local usage statistics are separate.
+- **Optional archiving.** To keep traces, turn on **Settings → NextCue → General → Keep trace history**. NextCue stores prompts, raw replies and drafts, including blocked drafts, on this device until you clear them. They may contain conversations or code. NextCue adds no encryption.
+- **Existing records.** Turning archiving off stops new saves and leaves existing traces intact. To delete all NextCue records for the current session, open the sidebar gear and choose **Clear session records**. Your conversation stays intact.
 
 ## Contributing
 

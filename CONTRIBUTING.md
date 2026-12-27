@@ -6,7 +6,7 @@
 
 1. 同步默认分支 `develop`，从最新提交创建短期分支，例如 `feat/session-filter` 或 `fix/sidebar-focus`。维护者和有写权限的协作者直接在本仓库创建分支。没有写权限时，先 Fork，再从上游 `develop` 创建分支并推送到自己的 Fork。
 2. 将 PR 的目标设为 `dsh-foundry/dsh-nextcue:develop`。一个改动可以分多次提交。检查通过后，维护者通常用 **Squash and merge** 合并并删除短期分支。无需为每次提交单独开 Issue 或 PR。
-3. 维护者从 `develop` 发布 Beta。发布稳定版时，维护者通过本仓库的 `develop` → `main` PR 保留合并提交，从 `main` 发布，再将 `main` 同步回 `develop`。普通贡献只提交到 `develop`。
+3. 维护者从 `develop` 发布 Beta。稳定版通过本仓库的 `develop` → `main` PR 保留合并提交。推送稳定版标签后，指定维护者须在 **Actions → Release → Review deployments** 批准本次 `production` 部署，才会开始打包。发布后将 `main` 同步回 `develop`。普通贡献只提交到 `develop`。
 
 ## 本地开发
 
@@ -19,6 +19,8 @@ npm run release:check
 ```
 
 修改 `src/` 中的 TypeScript 或 TSX，构建会重新生成 `lib/`。开发时可用 `pnpm watch`。修改宿主模块或安装包文件后，请运行 `npm run release:check` 验证安装包。如需验证与特定 Harness Web 依赖的兼容性，设置 `DSH_HARNESS_ROOT` 为已安装依赖的 Harness 源码根目录并再次运行 `npm test`。
+
+CI 会校验 PR 目标分支、隐私、代码和安装包。公开仓库的常规 CI 在 Ubuntu 上离线安装测试，不上传安装包。维护者可在 **Actions → Release → Run workflow** 手动打包。Linux、macOS 和 Windows 会下载同一份 `.tgz`，分别核对 SHA-256、离线安装并运行插件测试。请等三个平台都通过后再使用该包。提交、合并 PR 和手动演练均不会发布版本。
 
 ## 翻译与界面文案
 
@@ -42,11 +44,13 @@ npm run release:check
 
 1. Start a short-lived branch such as `feat/session-filter` or `fix/sidebar-focus` from the latest `develop`, the default branch. Maintainers and collaborators with write access can push their branch here. Otherwise, fork the project, branch from upstream `develop` and push to your fork.
 2. Target `dsh-foundry/dsh-nextcue:develop`. Group related commits in one PR. Once checks pass, maintainers normally squash the PR and delete the topic branch. An issue is optional.
-3. Maintainers publish betas from `develop`. For a stable release, merge this repository’s `develop` into `main` via a PR with a merge commit, release from `main`, then sync `main` back to `develop`.
+3. Maintainers publish betas from `develop`. For a stable release, merge this repository’s `develop` into `main` via a PR with a merge commit. After the tag push, a designated maintainer must approve that run's `production` deployment in **Actions → Release → Review deployments** before packaging starts. After release, sync `main` back to `develop` without squashing.
 
 ### Local development
 
 Use Node.js 26 and pnpm 12.26.0. Run the commands above at the repository root. After installation, the checks run without a provider key, a live session or a Harness checkout. Edit TypeScript and TSX in `src/`. The build replaces `lib/`. Use `pnpm watch` while iterating. For optional integration checks, set `DSH_HARNESS_ROOT` to a Harness checkout with its web dependencies installed and rerun `npm test`.
+
+CI checks PR routing, privacy, code and packaging. Public CI tests an offline install on Ubuntu without uploading the package. Maintainers can build a downloadable test package under **Actions → Release → Run workflow**. Linux, macOS and Windows each verify the same `.tgz` against the build's SHA-256 digest, install it offline and run the plugin tests. Wait for all three checks to pass before using the package. Opening or merging a PR and running a manual rehearsal never publish a release.
 
 ### Translations
 

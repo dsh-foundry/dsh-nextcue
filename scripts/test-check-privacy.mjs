@@ -55,3 +55,13 @@ test('synthetic fixtures and example config remain eligible for scanning', () =>
   assert.equal(scan(testFile, sentinels + ' sk-' + sample).length, 1)
   assert.equal(scan('other.mjs', sentinels).length, 1)
 })
+
+test('project links stay within the plugin repository', () => {
+  const project = 'dsh-foundry/' + 'dsh-nextcue'
+  for (const url of [project, project + '.git', 'https://github.com/' + project + '/issues']) {
+    assert.deepEqual(scan('README.md', url), [])
+  }
+  for (const link of [project + '-example', 'github.com/dsh-foundry/' + 'example', '../' + '../dsh-example']) {
+    assert.deepEqual(scan('guide.md', link), [{ index: 1, reason: 'external project' }])
+  }
+})

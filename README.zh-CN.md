@@ -27,20 +27,25 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
 ## 快速开始
 
-NextCue 适配 DeepSeek Harness `0.3.0-rc.5`。准备好 Node.js 26 和 pnpm 12.26.0，从源码构建插件。
+NextCue 适配 DeepSeek Harness `0.3.0-rc.5`。Windows、macOS 和 Linux 使用同一个安装包。
+
+1. 打开 [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases)，选择标有 **Latest** 的稳定版或标有 **Pre-release** 的测试版，下载 `dsh-nextcue-<版本号>.tgz` 和对应的 `.sha256` 文件。
+2. 核对 SHA-256 摘要，将安装包解压到固定位置。在 Harness 中打开 **插件 → 添加插件**，选择解压后包含 `package.json` 的 `package` 目录，启用 NextCue。
+3. 选择会话模型，完成一轮对话，保持输入框为空。
+4. 点击 **NextCue**，用 <kbd>↑</kbd> 和 <kbd>↓</kbd> 选择建议，按 <kbd>Tab</kbd> 填入或按 <kbd>Esc</kbd> 关闭浮窗。
+
+**默认手动触发。** 如果希望在输入框中直接看到灰字建议，请打开 **设置 → NextCue → 常规设置 → 自动生成建议**。两种模式都会使用当前会话模型，可能产生费用。[费用与隐私](#费用与隐私)
+
+### 从源码构建
+
+如需试用 `develop` 上的最新改动，使用 Node.js 26 和 pnpm 12.26.0 构建，然后在 **插件 → 添加插件** 中选择项目根目录。
 
 ```sh
-git clone --branch main https://github.com/dsh-foundry/dsh-nextcue.git
+git clone --branch develop https://github.com/dsh-foundry/dsh-nextcue.git
 cd dsh-nextcue
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 ```
-
-1. 在 Harness 中打开 **插件 → 添加插件**，选择构建后的项目根目录。
-2. 选择会话模型，完成一轮对话，保持输入框为空。
-3. 点击 **NextCue**，用 <kbd>↑</kbd> 和 <kbd>↓</kbd> 选择建议，按 <kbd>Tab</kbd> 填入或按 <kbd>Esc</kbd> 关闭浮窗。
-
-**默认手动触发。** 如果希望在输入框中直接看到灰字建议，请打开 **设置 → NextCue → 常规设置 → 自动生成建议**。两种模式都会使用当前会话模型，可能产生费用。[费用与隐私](#费用与隐私)
 
 ## 六种预测方向
 
@@ -117,7 +122,9 @@ DeepSeek Harness 提供对话、任务进度、工具结果和当前会话模型
 
 - **模型调用** — 自动预测的默认预算为每天 10 万 Token，按本机估算。手动请求不计入自动预算。
 - **模型输入** — NextCue 可向当前会话模型发送最多 12 条可见消息、相关任务信息和工具结果、最多 8 个近期意图标签，以及已配置的语气和自定义规则。
-- **本机记录** — **长期保存执行现场**默认开启。记录可能包含代码、提示词和模型回复原文，不会自动过期，NextCue 不额外加密。关闭开关只影响新记录。要删除已有记录，请点击侧栏齿轮，选择 **本会话归档 → 清除本会话记录**。
+- **本机记录** — **长期保存执行现场**默认关闭。关闭时，新请求的原文仅在当前窗口暂存，最长 15 分钟。本机用量统计单独记录。
+- **按需归档** — 如需长期保留，请打开 **设置 → NextCue → 常规设置 → 长期保存执行现场**。提示词、模型回复原文和全部候选（包括被拦截的候选）会保存在本机，直到手动清除。这些内容可能包含对话或代码，NextCue 不额外加密。
+- **已有记录** — 关闭归档后，NextCue 停止保存新的执行现场，已有归档仍可查看。要删除当前会话的全部 NextCue 记录，请点击侧栏齿轮，选择 **清除本会话记录**。聊天内容会保留。
 
 ## 参与贡献
 

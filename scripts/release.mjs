@@ -33,10 +33,10 @@ export function inspectArchive({ filename }, dir, sha256) {
   return bytes
 }
 
-export async function prepareRelease(tag, output) {
+export async function prepareRelease(tag, output, { singlePack = false } = {}) {
   const plan = releasePlan(metadata(), tag)
-  const report = await verifyPackage({ output })
-  assert.ok(report.ok && report.entriesLoaded && report.reproducible, 'archive verification failed')
+  const report = await verifyPackage({ output, singlePack })
+  assert.ok(report.ok && report.entriesLoaded && (singlePack || report.reproducible), 'archive verification failed')
   assert.equal(report.name, plan.name)
   assert.equal(report.version, plan.version)
   assert.equal(basename(report.archive), plan.filename)
@@ -66,12 +66,12 @@ export function registryState(plan, packument, bytes) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [command, dir, sha256] = process.argv.slice(2)
+  const [command, dir, option] = process.argv.slice(2)
   if (command === 'inspect' || command === 'registry') {
     const plan = releasePlan(metadata(), process.env.GITHUB_REF_NAME ?? '')
     assert.equal(process.env.CHANNEL, plan.channel, 'incorrect release channel')
     assert.equal(process.env.FILE, plan.filename, 'incorrect release filename')
-    const bytes = inspectArchive(plan, dir, sha256)
+    const bytes = inspectArchive(plan, dir, option)
     if (command === 'registry') {
       assert.equal(process.env.NEXTCUE_NPM_PACKAGE, plan.name, 'npm target must be explicitly enabled')
       const response = await fetch('https://registry.npmjs.org/' + plan.name, {
@@ -81,7 +81,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(registryState(plan, await response.json(), bytes))
     }
   } else {
-    assert.ok(process.argv.length <= 4, 'Usage: node scripts/release.mjs [vX.Y.Z[-beta.N]] [directory]')
-    console.log(JSON.stringify(await prepareRelease(command, dir), null, 2))
+    const singlePack = process.argv.length === 5 && option === '--single-pack'
+    assert.ok(!dir?.startsWith('--') && (process.argv.length <= 4 || singlePack),
+      'Usage: node scripts/release.mjs [vX.Y.Z[-beta.N] [directory [--single-pack]]]')
+    console.log(JSON.stringify(await prepareRelease(command, dir, { singlePack }), null, 2))
   }
 }

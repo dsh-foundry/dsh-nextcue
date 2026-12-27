@@ -44,7 +44,7 @@ const empty = env.NEXTCUE_EMPTY === '1'
 function demoLedger() {
   const rows = []
   const stamp = i => now - [13, 33, 49, 75, 94, 125].filter(limit => i < limit).length * 86400000 - (139 - i) * 10000
-  const old = '0.1.0-beta.1'
+  const old = build === '0.1.0-beta.1' ? '0.1.0-beta.0' : '0.1.0-beta.1'
   const turn = n => ({sessionId:'demo-' + n, turnKey:'demo-' + n + ':turn:1', turn:1})
   const add = (base, event, extra) => rows.push({...base, event, ...extra})
   for (let n = 0; n < 108; n++) {

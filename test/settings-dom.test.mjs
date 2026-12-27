@@ -1,18 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadClientRuntime } from './client-runtime.mjs'
+import meta from '../package.json' with { type: 'json' }
 
+const oldBuild = meta.version === '0.1.0-beta.1' ? '0.1.0-beta.0' : '0.1.0-beta.1'
 const SETTINGS = 'dsh-cue.settings.v1'
 const LEDGER = 'dsh-cue.ledger.v2'
 const LEGACY = 'dsh-cue.ledger.v1'
 const MEMORY = 'dsh-cue.memory.v1'
 const DISMISSED = 'dsh-cue.dismissed.v1'
 const FATIGUE = 'dsh-cue.fatigue.v1'
+const ARCHIVE = 'dsh-nextcue.keep-traces.v1'
 const tabs = ['general', 'overview', 'adoption', 'model', 'performance']
 
 // Exercise the registered settings section in its own browser realm. No chat
 // session is mounted and all ledger data is local to this synthetic window.
-async function mount(t, lang = 'en', rows = []) {
+async function mount(t, lang = 'en', rows = [], setup) {
   const { JSDOM, VirtualConsole, react, reactDOM, cue } = loadClientRuntime()
   const errors = [], calls = [], disposers = []
   const virtualConsole = new VirtualConsole()
@@ -40,6 +43,7 @@ async function mount(t, lang = 'en', rows = []) {
     { event: 'accept', ts: Date.now(), source: 'model.followup', trigger: 'auto' },
   ]))
   localStorage.setItem(LEGACY, JSON.stringify([{ event: 'manual-request' }]))
+  setup?.({ window, localStorage })
   react.runInContext(context)
   reactDOM.runInContext(context)
   window.__ModuleLoader__ = {
@@ -108,7 +112,7 @@ function active(ui, id) {
   return panel
 }
 
-// JSDOM has no IndexedDB. Provide only the recovery path needed here.
+// JSDOM has no IndexedDB. Provide only empty totals and the clear operation.
 // check-trace-archive.mjs exercises real Chromium commits, aborts and restart.
 function recoverStorage(ui) {
   const stores = []
@@ -116,7 +120,14 @@ function recoverStorage(ui) {
     open() {
       const request = { result: {
         transaction() {
-          const tx = { objectStore: name => ({ clear: () => stores.push(name) }) }
+          const tx = { objectStore: name => ({
+            clear: () => stores.push(name),
+            getAll() {
+              const request = { result: [] }
+              queueMicrotask(() => request.onsuccess())
+              return request
+            },
+          }) }
           queueMicrotask(() => tx.oncomplete())
           return tx
         },
@@ -126,6 +137,35 @@ function recoverStorage(ui) {
     },
   }
   return stores
+}
+
+test('trace history starts off, requires explicit opt-in and stops when the preference is removed', async t => {
+  const ui = await mount(t, 'en', [], recoverStorage)
+  const { localStorage, click, storageEvent } = ui
+  const button = ui.toggle('archive')
+  assert.equal(button.disabled, false)
+  assert.equal(button.getAttribute('aria-checked'), 'false')
+  assert.equal(localStorage.getItem(ARCHIVE), null)
+  click(button)
+  assert.equal(localStorage.getItem(ARCHIVE), 'true')
+  assert.equal(button.getAttribute('aria-checked'), 'true')
+  localStorage.removeItem(ARCHIVE)
+  storageEvent(ARCHIVE)
+  assert.equal(button.getAttribute('aria-checked'), 'false')
+  assert.equal(button.disabled, false)
+})
+
+for (const value of ['true', 'false', '"true"', '{']) {
+  test('trace history honors only saved booleans at startup (' + value + ')', async t => {
+    const ui = await mount(t, 'en', [], env => {
+      recoverStorage(env)
+      env.localStorage.setItem(ARCHIVE, value)
+    })
+    const button = ui.toggle('archive')
+    assert.equal(button.getAttribute('aria-checked'), String(value === 'true'))
+    assert.equal(button.disabled, value !== 'true' && value !== 'false')
+    assert.equal(ui.localStorage.getItem(ARCHIVE), value)
+  })
 }
 
 async function expectClearResult(ui, stores, success) {
@@ -390,7 +430,7 @@ test('the tab list moves keyboard focus, wraps at both ends and lets Tab leave',
 })
 
 test('without current samples the version picker shows tagged history, with explicit current and past views', async t => {
-  const old = { build: '0.1.0-beta.1', trigger: 'auto', attemptId: 'old', ts: Date.now() }
+  const old = { build: oldBuild, trigger: 'auto', attemptId: 'old', ts: Date.now() }
   const ui = await mount(t, 'zh', [
     { ...old, event: 'model-call', modelOutcome: 'accepted', prepareMs: 12, firstTextMs: 62, firstCandidateMs: 120 },
     { ...old, event: 'impression', carrier: 'ghost', source: 'model.followup',
@@ -422,7 +462,7 @@ test('without current samples the version picker shows tagged history, with expl
 })
 
 test('another window supplies the first current sample without closing settings or mixing builds', async t => {
-  const base = { build:'0.1.0-beta.1', trigger:'auto', attemptId:'same-id', sessionId:'same', ts:Date.now() }
+  const base = { build:oldBuild, trigger:'auto', attemptId:'same-id', sessionId:'same', ts:Date.now() }
   const call = { ...base, event:'model-call', modelOutcome:'accepted', prepareMs:15, firstTextMs:120 }
   const display = { ...base, event:'impression', carrier:'ghost', source:'model.followup',
     delivery:'live', position:0, firstDisplayMs:650, turnDisplayMs:680 }
@@ -468,7 +508,7 @@ test('another window supplies the first current sample without closing settings 
 
 test('empty timing explains legacy, disabled, unconfirmed and manual-only traffic', async t => {
   const auto = { ts:Date.now(), trigger:'auto', event:'model-call', attemptId:'legacy', firstCandidateMs:450 }
-  const ui = await mount(t, 'en', [auto, { ...auto, build:'0.1.0-beta.1', trigger:'manual' }])
+  const ui = await mount(t, 'en', [auto, { ...auto, build:oldBuild, trigger:'manual' }])
   ui.open('performance')
   const panel = active(ui, 'performance')
   const build = panel.querySelector('select').value
@@ -710,7 +750,7 @@ for (const lang of ['zh', 'en']) {
 
 function autoRows(turn, ms = 2000) {
   const base = { sessionId: 's', turnKey: 's:turn:' + turn, opportunityId: 'o' + turn,
-    build: '0.1.0-beta.2', trigger: 'auto' }
+    build: meta.version, trigger: 'auto' }
   const candidate = { ...base, source: 'model.followup', carrier: 'ghost', position: 0, exposureId: 'view' + turn }
   return [
     { ...base, event: 'opportunity', eligible: true },
@@ -751,7 +791,7 @@ test('old, inconsistent or unlinked display clocks never count as measured sends
   const changes = [
     [2, { turnDisplayMs: undefined }], [2, { turnDisplayMs: '500' }], [2, { turnDisplayMs: 449 }],
     [2, { firstDisplayMs: -1 }], [2, { attemptId: 'orphan' }], [1, { modelOutcome: 'error' }],
-    [1, { build: '0.1.0-beta.1' }], [1, { cached: true }], [4, { opportunityId: 'other' }],
+    [1, { build: oldBuild }], [1, { cached: true }], [4, { opportunityId: 'other' }],
     [0, { sessionId: 'other' }], [1, { turnKey: 'other' }], [0, { opportunityId: 'other' }],
   ]
   const rows = changes.flatMap(([index, patch], n) => {
