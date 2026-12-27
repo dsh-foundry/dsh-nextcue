@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Offline packaging gate for a trusted local checkout. It never publishes or
-// starts a session. The separate production evidence gate is still required.
+// starts a session. GitHub handles maintainer approval for stable releases.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'

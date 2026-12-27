@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { prepareRelease, inspectArchive, registryState, releasePlan } from '../scripts/release.mjs'
 import { checkEnvironment, checkReleaseRef, checkReleaseSource } from '../scripts/release-guards.mjs'
-import { checkApproval, checkEvaluatedBuild } from '../scripts/release-approval.mjs'
+import { checkApproval } from '../scripts/release-approval.mjs'
 
 const meta = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const releaseScript = fileURLToPath(new URL('../scripts/release.mjs', import.meta.url))
@@ -91,14 +91,49 @@ test('npm retries require identical bytes, matching repository and dist-tag and 
   assert.throws(() => registryState(releasePlan(stable), packument, bytes), /backwards/)
 })
 
-test('production approval cannot be missing, partial or reused across builds', () => {
-  const target = { version: stable.version, commit: 'a'.repeat(40), sha256: 'b'.repeat(64) }
-  const valid = { ...target, manifestSha256: 'c'.repeat(64), scorePin: 'd'.repeat(64) }
-  checkApproval(valid, target)
-  for (const entry of [null, {}, target, { ...valid, scorePin: 'partial' }, { ...valid, manifestSha256: null },
-    { ...valid, version: beta.version }, { ...valid, commit: 'e'.repeat(40) }, { ...valid, sha256: 'f'.repeat(64) }]) {
-    assert.throws(() => checkApproval(entry, target), /approval/)
+const maintainer = { type: 'User', id: 21, login: 'release-maintainer' }
+const reviewer = { type: 'User', reviewer: maintainer }
+const rule = { type: 'required_reviewers', reviewers: [reviewer], prevent_self_review: false }
+const production = { name: 'production', id: 8, protection_rules: [{ type: 'branch_policy' }, rule] }
+const run = { GITHUB_REPOSITORY: 'dsh-foundry/dsh-nextcue', GITHUB_RUN_ID: '42', GITHUB_ACTOR: maintainer.login }
+const approval = { state: 'approved', environments: [{ name: 'production', id: 8 }], user: maintainer }
+const access = { role_name: 'maintain', permission: 'write', user: maintainer }
+function reviewApi({ environment = production, history = [approval], permission = access } = {}) {
+  const entries = {
+    'environments/production': environment,
+    'actions/runs/42/approvals': history,
+    'collaborators/release-maintainer/permission': permission,
   }
+  return path => entries[path]
+}
+
+test('stable releases require explicit approval for the current run and production environment', () => {
+  checkApproval(run, reviewApi())
+  checkApproval(run, reviewApi({ permission: { ...access, role_name: 'admin' } }))
+  const other = { ...approval, environments: [{ name: 'preview', id: 9 }] }
+  checkApproval(run, reviewApi({ history: [other, approval] }))
+  for (const history of [
+    null, {}, [], [other], [{ ...approval, environments: [] }],
+    [{ ...approval, environments: [{ name: 'production', id: 9 }] }],
+    [{ ...approval, environments: [{ name: 'preview', id: 8 }] }],
+    [{ ...approval, state: 'bypassed' }], [approval, { ...approval, state: 'rejected' }],
+  ]) assert.throws(() => checkApproval(run, reviewApi({ history })))
+  for (const change of [
+    { GITHUB_REPOSITORY: 'other/repository' }, { GITHUB_RUN_ID: undefined },
+    { GITHUB_RUN_ID: '43' }, { GITHUB_RUN_ID: '42/other' },
+  ]) assert.throws(() => checkApproval({ ...run, ...change }, reviewApi()))
+  assert.throws(() => checkApproval(run, () => { throw new Error('unavailable') }), /unavailable/)
+})
+
+test('an approving user must remain a required reviewer with a maintainer or admin role', () => {
+  for (const user of [null, { ...maintainer, id: 22 }, { ...maintainer, type: 'Bot' }]) {
+    assert.throws(() => checkApproval(run, reviewApi({ history: [{ ...approval, user }] })))
+  }
+  for (const permission of [
+    null, {}, { ...access, role_name: 'write' }, { ...access, user: { id: 22 } },
+  ]) assert.throws(() => checkApproval(run, reviewApi({ permission })))
+  const environment = { ...production, protection_rules: [] }
+  assert.throws(() => checkApproval(run, reviewApi({ environment })))
 })
 
 test('release requires a protected tag push and fails closed on missing context', () => {
@@ -113,7 +148,7 @@ test('release requires a protected tag push and fails closed on missing context'
 test('release environments reject missing, extra, branch or broadened deployment policies', () => {
   const policy = { custom_branch_policies:true, protected_branches:false }
   for (const name of ['preview', 'production', 'npm']) {
-    const environment = { name, deployment_branch_policy:policy }
+    const environment = { ...(name === 'production' ? production : {}), name, deployment_branch_policy:policy }
     const tag = { type:'tag', name:name === 'preview' ? 'v*.*.*-beta.*' : 'v*.*.*' }
     const policies = { total_count:1, branch_policies:[tag] }
     checkEnvironment(name, environment, policies)
@@ -125,14 +160,18 @@ test('release environments reject missing, extra, branch or broadened deployment
   }
 })
 
-test('approval binds the exact semantic version and the full evaluated build digest', () => {
-  const pin = 'e'.repeat(64)
-  const id = 'cue-' + stable.version + '+build-' + pin
-  checkEvaluatedBuild(id, stable.version)
-  for (const invalid of [null, stable.version, id.slice(0, -1), id + '1', id.replace(pin, 'z'.repeat(64)),
-    id.replace(stable.version, beta.version), id.replace(stable.version, '1.2.30')]) {
-    assert.throws(() => checkEvaluatedBuild(invalid, stable.version), /release build/)
-  }
+test('production preflight requires individual reviewers before requesting deployment', () => {
+  const policies = { total_count: 1, branch_policies: [{ type: 'tag', name: 'v*.*.*' }] }
+  const deployment_branch_policy = { custom_branch_policies: true, protected_branches: false }
+  const check = changes => checkEnvironment('production', { ...production, deployment_branch_policy, ...changes }, policies)
+  check({})
+  assert.throws(() => check({ id: undefined }))
+  const team = { type: 'Team', reviewer: { id: 21 } }
+  for (const protection_rules of [
+    undefined, [], [rule, rule], [{ type: 'branch_policy' }],
+    ...[undefined, [], [team], [reviewer, team], [{ type: 'User' }], [{ type: 'User', reviewer: { id: 0 } }]]
+      .map(reviewers => [{ ...rule, reviewers }]),
+  ]) assert.throws(() => check({ protection_rules }))
 })
 
 test('release tags must resolve to the exact head of their channel branch', () => {

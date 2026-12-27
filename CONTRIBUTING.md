@@ -6,7 +6,7 @@
 
 1. 同步默认分支 `develop`，从最新提交创建短期分支，例如 `feat/session-filter` 或 `fix/sidebar-focus`。维护者和有写权限的协作者直接在本仓库创建分支。没有写权限时，先 Fork，再从上游 `develop` 创建分支并推送到自己的 Fork。
 2. 将 PR 的目标设为 `dsh-foundry/dsh-nextcue:develop`。一个改动可以分多次提交。检查通过后，维护者通常用 **Squash and merge** 合并并删除短期分支。无需为每次提交单独开 Issue 或 PR。
-3. 维护者从 `develop` 发布 Beta。发布稳定版时，维护者通过本仓库的 `develop` → `main` PR 保留合并提交，从 `main` 发布，再将 `main` 同步回 `develop`。普通贡献只提交到 `develop`。
+3. 维护者从 `develop` 发布 Beta。稳定版通过本仓库的 `develop` → `main` PR 保留合并提交。推送稳定版标签后，指定维护者须在 **Actions → Release → Review deployments** 批准本次 `production` 部署，才会开始打包。发布后将 `main` 同步回 `develop`。普通贡献只提交到 `develop`。
 
 ## 本地开发
 
@@ -44,7 +44,7 @@ CI 会校验 PR 目标分支、隐私、代码和安装包。公开仓库的常�
 
 1. Start a short-lived branch such as `feat/session-filter` or `fix/sidebar-focus` from the latest `develop`, the default branch. Maintainers and collaborators with write access can push their branch here. Otherwise, fork the project, branch from upstream `develop` and push to your fork.
 2. Target `dsh-foundry/dsh-nextcue:develop`. Group related commits in one PR. Once checks pass, maintainers normally squash the PR and delete the topic branch. An issue is optional.
-3. Maintainers publish betas from `develop`. For a stable release, merge this repository’s `develop` into `main` via a PR with a merge commit, release from `main`, then sync `main` back to `develop`.
+3. Maintainers publish betas from `develop`. For a stable release, merge this repository’s `develop` into `main` via a PR with a merge commit. After the tag push, a designated maintainer must approve that run's `production` deployment in **Actions → Release → Review deployments** before packaging starts. After release, sync `main` back to `develop` without squashing.
 
 ### Local development
 
