@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { prepareRelease, inspectArchive, registryState, releasePlan } from '../scripts/release.mjs'
-import { checkEnvironment, checkReleaseRef } from '../scripts/release-guards.mjs'
+import { checkEnvironment, checkReleaseRef, checkReleaseSource } from '../scripts/release-guards.mjs'
 import { checkApproval, checkEvaluatedBuild } from '../scripts/release-approval.mjs'
 
 const meta = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
@@ -117,5 +117,24 @@ test('approval binds the exact semantic version and the full evaluated build dig
   for (const invalid of [null, stable.version, id.slice(0, -1), id + '1', id.replace(pin, 'z'.repeat(64)),
     id.replace(stable.version, beta.version), id.replace(stable.version, '1.2.30')]) {
     assert.throws(() => checkEvaluatedBuild(invalid, stable.version), /release build/)
+  }
+})
+
+test('release tags must resolve to the exact head of their channel branch', () => {
+  const sha = 'a'.repeat(40)
+  const old = 'b'.repeat(40)
+  const commit = sha => ({ object: { type: 'commit', sha } })
+  for (const [pkg, branch] of [[beta, 'develop'], [stable, 'main']]) {
+    const tag = 'v' + pkg.version
+    const head = 'git/ref/heads/' + branch
+    const ref = 'git/ref/tags/' + tag
+    const entries = { [head]: commit(sha), [ref]: commit(sha) }
+    const check = patch => checkReleaseSource(pkg, tag, sha, path => ({ ...entries, ...patch })[path])
+    assert.equal(check({}), branch)
+    assert.throws(() => check({ [head]: commit(old) }), /tip of/)
+    assert.throws(() => check({ [ref]: commit(old) }), /tag moved/)
+    const annotated = { [ref]: { object: { type: 'tag', sha: old } } }
+    assert.equal(check({ ...annotated, ['git/tags/' + old]: commit(sha) }), branch)
+    assert.throws(() => check({ ...annotated, ['git/tags/' + old]: commit(old) }), /tag moved/)
   }
 })

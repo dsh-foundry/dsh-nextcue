@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const rules = [
+  // Public artifacts must be usable without access to sibling projects.
+  ['external project', /\bdsh-foundry\/(?!dsh-nextcue(?:\.git)?(?:$|[^\w.-]))[\w.-]+|(?:\.\.\/){2,}dsh-[\w.-]+/iu],
   ['home path', /(?:\/(?:Users|home|root|private\/tmp|private\/var\/folders|var\/folders)\/|[a-z]:[\\/]+Users[\\/]+)[^\s/\\]+/iu],
   ['private key', /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/u],
   ['token', /\b(?:(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-)[\w-]{16,}|npm_[a-zA-Z0-9]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}|Bearer\s+[\w+./=-]{20,})/u],

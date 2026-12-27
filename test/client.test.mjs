@@ -5,6 +5,7 @@ import vm from 'node:vm'
 
 const source = await readFile(new URL('../lib/client/index.js', import.meta.url), 'utf8')
 const {version:build} = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+const oldBuild = build === '0.1.0-beta.1' ? '0.1.0-beta.0' : '0.1.0-beta.1'
 
 function renderHarness(settings = {}, rpc = null, hooks = {}) {
   const storage = hooks.storage ?? new Map([['dsh-cue.settings.v1', JSON.stringify(settings)]])
@@ -1256,10 +1257,10 @@ test('both sides of first display and delivery counts are build-specific while b
     delivery:'live',position:0,firstDisplayMs:5000,turnDisplayMs:6000}
   h.seedLedger([
     {...call,attemptId:'untagged',firstCandidateMs:30}, {...display,attemptId:'untagged'},
-    {...call,build:'0.1.0-beta.1',attemptId:'old'}, {...display,build,attemptId:'old'},
-    {...call,build,attemptId:'current'}, {...display,build:'0.1.0-beta.1',attemptId:'current'},
+    {...call,build:oldBuild,attemptId:'old'}, {...display,build,attemptId:'old'},
+    {...call,build,attemptId:'current'}, {...display,build:oldBuild,attemptId:'current'},
     {...display,build,attemptId:'current',firstDisplayMs:125,turnDisplayMs:225},
-    {...display,delivery:'cached'}, {...display,delivery:'reuse',build:'0.1.0-beta.1'}, {...display,delivery:'shared'},
+    {...display,delivery:'cached'}, {...display,delivery:'reuse',build:oldBuild}, {...display,delivery:'shared'},
   ])
   const { value, cells, nodes, omitted } = settingsPanel(h, 'performance')
   assert.equal(nodes.find(el => el.type === 'select').props.value, build)
@@ -1511,7 +1512,7 @@ test('automatic stage timings include interrupted calls and exclude missing, dup
     { ...call, attemptId:'e', modelOutcome:'abstained', prepareMs:7, firstTextMs:600 },
     { ...call, attemptId:'missing', prepareMs:undefined, firstTextMs:undefined },
     { ...call, attemptId:'wrong', prepareMs:-5, firstTextMs:'650' },
-    { ...call, attemptId:'old', build:'0.1.0-beta.1' },
+    { ...call, attemptId:'old', build:oldBuild },
     { ...call, attemptId:'replay', cached:true },
     { ...call, attemptId:'manual', trigger:'manual' },
     { ...call, attemptId:'not-live', event:'model-result' },
