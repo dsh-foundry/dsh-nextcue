@@ -1,0 +1,88 @@
+{
+  "name": "dsh-nextcue",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "ai-zen-future",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dsh-foundry/dsh-nextcue.git"
+  },
+  "homepage": "https://github.com/dsh-foundry/dsh-nextcue",
+  "bugs": {
+    "url": "https://github.com/dsh-foundry/dsh-nextcue/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest"
+  },
+  "engines": {
+    "dsh": "0.3.0-rc.5"
+  },
+  "type": "module",
+  "description": "NextCue drafts your next message in DeepSeek Harness using the current session model. Press Tab to insert and edit it before sending.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "next-action",
+    "autocomplete",
+    "prompt-suggestion",
+    "dsh",
+    "nextcue",
+    "composer"
+  ],
+  "exports": {
+    ".": "./lib/host/index.js",
+    "./client": "./lib/client/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./assets/icon.svg"
+  },
+  "files": [
+    "lib/host/*.js",
+    "lib/client/index.js",
+    "locale/en.json",
+    "locale/zh.json",
+    "assets/icon.svg",
+    "cordis.patch.yml",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "icon": "assets/icon.svg",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src tsdown.config.ts",
+    "build": "tsc --noEmit && tsdown --logLevel warn",
+    "watch": "tsdown --watch",
+    "check": "node scripts/check-privacy.mjs && node --test scripts/test-check-privacy.mjs && npm run lint && npm test",
+    "test": "npm run --silent build && node --test test/*.test.mjs",
+    "preview:settings": "npm run --silent build && node scripts/check-settings-layout.mjs --preview",
+    "preview:trace": "npm run --silent build && node scripts/check-trace-layout.mjs --preview",
+    "check:archive": "npm run --silent build && node scripts/check-trace-archive.mjs",
+    "check:trace": "npm run --silent build && node scripts/check-trace-layout.mjs",
+    "check:settings": "npm run --silent build && node scripts/check-settings-layout.mjs",
+    "verify:package": "npm run --silent build && node scripts/verify-package.mjs",
+    "release:check": "npm run --silent build && node scripts/release.mjs",
+    "check:media": "node scripts/check-media.mjs"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.31",
+    "jsdom": "29.1.1",
+    "oxlint": "1.81.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tsdown": "0.22.2",
+    "typescript": "6.0.3"
+  }
+}
