@@ -27,7 +27,18 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
 ## Quick start
 
-Build the current preview from `develop` with Node.js 26 and pnpm 12.26.0. NextCue targets DeepSeek Harness `0.3.0-rc.5`.
+NextCue targets DeepSeek Harness `0.3.0-rc.5`. Windows, macOS and Linux use the same package.
+
+1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file.
+2. Verify the SHA-256 digest, then extract the archive to a permanent location. In Harness, open **Plugins → Add plugin**, select the extracted `package` folder containing `package.json` and enable NextCue.
+3. Choose a session model, finish a chat turn and leave the composer empty.
+4. Click **NextCue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
+
+**Manual by default.** To see inline drafts, enable **Settings → NextCue → General → Automatic suggestions**. Both modes use the current session model and may incur charges. [Cost and privacy](#cost-and-privacy)
+
+### Build from source
+
+To try changes on `develop`, use Node.js 26 and pnpm 12.26.0. Select the built project root in **Plugins → Add plugin**.
 
 ```sh
 git clone --branch develop https://github.com/dsh-foundry/dsh-nextcue.git
@@ -35,12 +46,6 @@ cd dsh-nextcue
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 ```
-
-1. In Harness, open **Plugins → Add plugin** and select the built project folder.
-2. Choose a session model, finish a chat turn and leave the composer empty.
-3. Click **NextCue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
-
-**Manual by default.** To see inline drafts, enable **Settings → NextCue → General → Automatic suggestions**. Both modes use the current session model and may incur charges. [Cost and privacy](#cost-and-privacy)
 
 ## Six prediction directions
 
