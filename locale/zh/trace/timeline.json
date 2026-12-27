@@ -107,7 +107,7 @@
   "nextBranch": "下一分支",
   "nextEvent": "下一步",
   "nextIncompleteStep": "跳过已完成项，只推进一步",
-  "nextcueClicked": "点击 NextCue",
+  "nextcueClicked": "点击 dsh-nextcue",
   "noModelCall": "未调用模型",
   "noModelRequest": "未向模型发送请求",
   "noNewUsage": "无新增用量",

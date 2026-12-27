@@ -1,6 +1,6 @@
 import type { DecisionTrace, OutputTrace } from './host/decision-trace.js'
 
-/** NextCue 模型建议和会话投影的公共类型契约。 */
+/** dsh-nextcue 模型建议和会话投影的公共类型契约。 */
 export type NextCueSource = 'model.followup' | 'model.request'
 export type NextCueKind = 'next'
 export type NextCueSafety = 'fill'

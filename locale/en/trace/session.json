@@ -28,7 +28,7 @@
   "citationCheck": "Citation check",
   "clearSessionFailed": "Could not verify deletion. Check storage permissions and retry.",
   "clearSessionRecords": "Clear session records",
-  "clearSessionWarning": "Permanently clear all NextCue records and text for this session? The conversation and other sessions stay.",
+  "clearSessionWarning": "Permanently clear all dsh-nextcue records and text for this session? The conversation and other sessions stay.",
   "clearingSessionRecords": "Clearing session records…",
   "clickToResponse": "Click to response",
   "clickToView": "Click to view ≈",

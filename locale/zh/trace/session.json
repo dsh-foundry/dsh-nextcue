@@ -28,7 +28,7 @@
   "citationCheck": "引用失败位置",
   "clearSessionFailed": "无法确认已全部清除，请检查存储权限后重试。",
   "clearSessionRecords": "清除本会话记录",
-  "clearSessionWarning": "永久清除本会话全部 NextCue 记录和原文？保留聊天内容和其他会话。",
+  "clearSessionWarning": "永久清除本会话全部 dsh-nextcue 记录和原文？保留聊天内容和其他会话。",
   "clearingSessionRecords": "正在清除本会话记录…",
   "clickToResponse": "点击至响应",
   "clickToView": "点击到展示 · 约",

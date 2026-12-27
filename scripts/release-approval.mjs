@@ -1,40 +1,29 @@
-#!/usr/bin/env node
 import assert from 'node:assert/strict'
-import { pathToFileURL } from 'node:url'
-import { githubApi, productionReviewers } from './release-guards.mjs'
+import { checkEnvironment, productionReviewers } from './release-guards.mjs'
+import { releaseChannel } from './versioning.mjs'
 
-// GitHub pauses the production job for review. Before publishing, verify that
-// this run has an explicit approval by a current maintainer, even on a retry.
-export function checkApproval(env, api) {
-  assert.equal(env.GITHUB_REPOSITORY, 'dsh-foundry/dsh-nextcue', 'unexpected repository')
-  assert.match(env.GITHUB_RUN_ID, /^[1-9][0-9]*$/u, 'missing workflow run ID')
+// The dispatch *is* the human decision. Use the configured production reviewers
+// as an allowlist, and check current access again on retries and before writes.
+export function checkInitiator(env, api) {
+  assert.equal(env.GITHUB_REPOSITORY, 'dsh-foundry/dsh-nextcue')
+  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
+  assert.equal(env.GITHUB_REF, 'refs/heads/develop')
+  assert.equal(env.GITHUB_REF_PROTECTED, 'true')
+  assert.equal(env.OPERATION, 'stable')
+  assert.match(env.BETA_TAG, /^v\d+\.\d+\.\d+-beta\.[1-9]\d*$/u)
+  assert.equal(releaseChannel(env.BETA_TAG.slice(1)), 'next')
   const production = api('environments/production')
+  checkEnvironment('production', production, api('environments/production/deployment-branch-policies'))
   const reviewers = productionReviewers(production)
-  const history = api('actions/runs/' + env.GITHUB_RUN_ID + '/approvals')
-  assert.ok(Array.isArray(history), 'missing review history')
-  const reviews = history.filter(review => review.environments.some(item =>
-    item.id === production.id && item.name === production.name))
-  // Approval history covers the whole run. Do not rely on its ordering or
-  // accept an earlier approval in the presence of a conflicting decision.
-  assert.ok(reviews.length && reviews.every(review => review.state === 'approved'),
-    'missing or conflicting production approval')
-  for (const { user } of reviews) {
-    const login = reviewers.get(user?.id)
-    assert.ok(login && user.type === 'User', 'approval must come from a required reviewer')
+  // A scoped CI retry may re-run an unassigned platform and its dependants.
+  // The original dispatch, approved version, actor ID and source never change.
+  const botRetry = env.GITHUB_TRIGGERING_ACTOR === 'github-actions[bot]' && env.GITHUB_RUN_ATTEMPT === '2'
+  const actors = botRetry ? [env.GITHUB_ACTOR] : [env.GITHUB_ACTOR, env.GITHUB_TRIGGERING_ACTOR]
+  for (const login of new Set(actors)) {
+    assert.ok([...reviewers.values()].includes(login), 'only a designated maintainer may promote a beta')
     const access = api('collaborators/' + encodeURIComponent(login) + '/permission')
-    assert.ok(access?.user?.id === user.id && ['admin', 'maintain'].includes(access.role_name),
-      'production approval requires a repository maintainer')
-  }
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    assert.equal(process.argv.length, 2, 'unexpected approval arguments')
-    checkApproval(process.env, githubApi)
-    console.log('Verified maintainer approval for this production run.')
-  } catch (error) {
-    // Keep review comments and API responses out of public run logs.
-    console.error(error instanceof assert.AssertionError ? error.message : 'Could not verify production approval via GitHub.')
-    process.exitCode = 1
+    assert.ok(access.user?.type === 'User' && reviewers.get(access.user.id) === login &&
+      ['maintain', 'admin'].includes(access.role_name), 'maintain or admin access required')
+    if (login === env.GITHUB_ACTOR) assert.equal(String(access.user.id), env.GITHUB_ACTOR_ID)
   }
 }

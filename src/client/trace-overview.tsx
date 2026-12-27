@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { PLUGIN_NAME } from './store.js'
 import { Mark } from './trace-visuals.js'
 import { stageTime, timings, tokenUsage, type StoredRow } from './ledger-stats.js'
 import { caption, tone } from './trace-labels.js'
@@ -268,7 +269,7 @@ export function TraceOverview({turns,language,mode,setMode,onPick,settingsButton
     if (overview && e.key==='Escape' && !e.nativeEvent.isComposing) {e.stopPropagation();activate('turns')}
   }}>
     <header className="nt-ov-head">
-      <div className="nt-home-tabs" role="tablist" aria-label="NextCue" ref={tabs} onKeyDown={e=>{
+      <div className="nt-home-tabs" role="tablist" aria-label={PLUGIN_NAME} ref={tabs} onKeyDown={e=>{
         if (e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return
         const next=e.key==='Home'?'turns':e.key==='End'?'overview':
           e.key==='ArrowLeft'||e.key==='ArrowRight' ? overview?'turns':'overview' : null

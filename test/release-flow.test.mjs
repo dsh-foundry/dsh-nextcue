@@ -1,0 +1,156 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { checkInitiator } from '../scripts/release-approval.mjs'
+import { candidate, intent, manifest, nextBeta, promote, reserveTag, verifyTarget } from '../scripts/release-flow.mjs'
+import { checkAssets, notes } from '../scripts/publish-github.mjs'
+import { releasePlan } from '../scripts/release.mjs'
+
+const meta = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
+const base = meta.version.split('-')[0]
+const repo = 'dsh-foundry/dsh-nextcue'
+const sha = 'a'.repeat(40), old = 'b'.repeat(40), main = 'c'.repeat(40)
+const beta = 'v' + base + '-beta.1'
+const actor = { type: 'User', login: 'maintainer', id: 31 }
+const push = { GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/develop', GITHUB_REF_PROTECTED: 'true',
+  GITHUB_REPOSITORY: repo, GITHUB_SHA: sha, OPERATION: 'beta' }
+const manual = { ...push, GITHUB_EVENT_NAME: 'workflow_dispatch', OPERATION: 'stable', BETA_TAG: beta,
+  GITHUB_ACTOR: actor.login, GITHUB_ACTOR_ID: '31', GITHUB_TRIGGERING_ACTOR: actor.login }
+const ref = sha => ({ object: { sha, type: 'commit' } })
+const betaRef = { ref: 'refs/tags/' + beta, ...ref(sha) }
+const deployment_branch_policy = { custom_branch_policies: true, protected_branches: false }
+const rules = name => ({ total_count: 1, branch_policies: [{ type: 'tag', name }] })
+const source = 'git/ref/heads/develop', head = 'git/ref/heads/main', refs = 'git/matching-refs/tags/v'
+const asset = 'dsh-nextcue-' + beta.slice(1) + '.tgz'
+const release = { tag_name: beta, prerelease: true, draft: false, immutable: true,
+  body: 'SHA-256: ' + '1'.repeat(64) + '\n<!-- dsh-nextcue:run=42 -->',
+  assets: [asset, asset + '.sha256'].map(name => ({ name, state:'uploaded', digest:'sha256:' + '1'.repeat(64) })) }
+const run = { head_sha: sha, path: '.github/workflows/release.yml', head_branch: 'develop', event: 'push', conclusion: 'success' }
+const jobs = ['build','github-release','platforms / Install on macos-15','platforms / Install on ubuntu-24.04',
+  'platforms / Install on windows-2025'].map(name => ({ name, conclusion:'success' }))
+const pull = { number: 11, state: 'open', head: { ref: 'develop', repo: { full_name: repo }, sha },
+  base: { ref: 'main', sha: old }, mergeable_state: 'clean', mergeable: true }
+function api(extra = {}) {
+  const fixtures = {
+    [source]: ref(sha), [head]: ref(old), [refs]: [betaRef],
+    ['git/ref/tags/' + beta]: ref(sha), ['releases/tags/' + beta]: release,
+    ['git/commits/' + sha]: { tree: { sha } },
+    ['git/commits/' + main]: { parents:[{sha:old},{sha}], tree: { sha } },
+    ['git/commits/' + old]: { parents:[] },
+    'environments/production': { name:'production', id:5, deployment_branch_policy,
+      protection_rules:[{ type:'required_reviewers', reviewers:[{ type:'User', reviewer:actor }] }] },
+    'environments/production/deployment-branch-policies': rules('v*.*.*'),
+    'environments/preview': { name:'preview', deployment_branch_policy },
+    'environments/preview/deployment-branch-policies': rules('v*.*.*-beta.*'),
+    'collaborators/maintainer/permission': { role_name: 'admin', user: actor },
+    'actions/runs/42': run, 'actions/runs/42/jobs': { jobs },
+    'pulls?state=open&base=main&head=dsh-foundry:develop': [], 'pulls/11': pull,
+    ['commits/' + sha + '/check-runs?check_name=Verify%20plugin&filter=latest']: {
+      check_runs: [{ app: {slug: 'github-actions'}, conclusion:'success' }],
+    }, ...extra,
+  }
+  return path => {
+    assert.ok(Object.hasOwn(fixtures, path), 'unmocked GitHub call: ' + path)
+    return fixtures[path]
+  }
+}
+
+test('beta increments numerically, handles a released base and retries the same revision', () => {
+  const tags = ['v0.1.0','v0.1.1-beta.10','v0.1.1-beta.9','v0.1.1-beta.01'].map(tag => ({tag,sha:old}))
+  assert.equal(nextBeta('0.1.0',tags,sha),'v0.1.1-beta.11')
+  assert.equal(nextBeta('0.1.1',tags,old),'v0.1.1-beta.10')
+  assert.equal(nextBeta('0.2.0',tags,sha),'v0.2.0-beta.1')
+  assert.throws(() => nextBeta('0.2.0-beta.1',tags,sha))
+  assert.deepEqual(intent(push,api({[refs]:[]})), {tag:beta,mode:'beta'})
+  assert.throws(() => intent({...push,GITHUB_REF:'refs/heads/main'},api()))
+  assert.throws(() => intent({...push,GITHUB_REF_PROTECTED:'false'},api()))
+  assert.throws(() => intent({...push,OPERATION:'stable'},api()))
+})
+
+test('runner injection changes only version and publish tag and uses one package name', () => {
+  const source = { ...meta, version:base, publishConfig:{access:'public',tag:'latest'} }
+  const staged = manifest(source,beta)
+  assert.deepEqual(staged, {...source,version:beta.slice(1),publishConfig:{access:'public',tag:'next'}})
+  assert.deepEqual(manifest(staged,'v'+base),source)
+  assert.throws(() => manifest(source,'v0.1.2-rc.1'))
+  assert.equal(releasePlan(staged).filename, asset)
+})
+
+test('the human dispatch must name the exact verified beta and be made by a current designated maintainer', () => {
+  checkInitiator(manual,api())
+  for (const fields of [
+    { GITHUB_EVENT_NAME:'push' }, { GITHUB_REF:'refs/heads/main' }, { GITHUB_ACTOR:'another' },
+    { GITHUB_TRIGGERING_ACTOR:'another' }, { GITHUB_ACTOR_ID:'32' }, { BETA_TAG:'' }, { OPERATION:'dry-run' },
+    { GITHUB_REF_PROTECTED:'false' }, { BETA_TAG:'v0.1.1' }, { GITHUB_REPOSITORY:'fork/dsh-nextcue' },
+  ]) assert.throws(() => checkInitiator({...manual,...fields},api()))
+  for (const access of [{role_name:'write',user:actor},{role_name:'admin',user:{...actor,id:32}}]) {
+    assert.throws(() => checkInitiator(manual,api({'collaborators/maintainer/permission':access})))
+  }
+  assert.throws(() => checkInitiator(manual,api({'environments/production':null})))
+  assert.throws(() => checkInitiator({...manual,GITHUB_TRIGGERING_ACTOR:'github-actions[bot]'},api()))
+})
+
+test('a release cannot promote a draft, a moved tag, stale develop, unverified assets or a failed platform', () => {
+  assert.equal(candidate(sha,beta,api()),'v'+base)
+  for (const change of [
+    {[source]:ref(old)}, {['git/ref/tags/'+beta]:ref(old)}, {'actions/runs/42':{...run,event:'workflow_dispatch'}},
+    {'actions/runs/42':{...run,head_sha:old}}, {'actions/runs/42/jobs':{jobs:jobs.slice(0,-1)}},
+    ...[{draft:true},{immutable:false},{assets:[]},{body:''},{prerelease:false}].map(m => ({['releases/tags/'+beta]:{...release,...m}})),
+  ]) assert.throws(() => candidate(sha,beta,api(change)))
+})
+
+test('dry runs cannot create tags or open PRs, even if a beta tag is supplied', async () => {
+  const dry = {...manual,OPERATION:'dry-run',RELEASE_TAG:beta,SOURCE_SHA:sha}
+  assert.equal(intent(dry,api()).mode,'dry-run')
+  const calls = []
+  assert.throws(() => reserveTag(dry,api(),(...args)=>calls.push(args)))
+  await assert.rejects(promote(dry,api(),(...args)=>calls.push(args)))
+  assert.deepEqual(calls,[])
+})
+
+test('a stable request opens one PR, merges the exact head, then checks the resulting main tree', async () => {
+  const calls = []
+  const send = (path,data,method) => { calls.push([path,data,method]); return path==='pulls' ? pull : {merged:true,sha:main} }
+  assert.equal(await promote(manual,api(),send),main)
+  assert.deepEqual(calls.map(c=>c[0]),['pulls','pulls/11/merge'])
+  assert.deepEqual(calls[1].slice(1),[{sha,merge_method:'merge'},'PUT'])
+  const stable = {...manual,RELEASE_TAG:'v'+base,SOURCE_SHA:main}
+  assert.equal(verifyTarget(stable,api({[head]:ref(main)})),'v'+base)
+  assert.throws(() => verifyTarget(stable,api()))
+  assert.throws(() => verifyTarget(stable,api({[head]:ref(main),['git/commits/'+main]:{parents:[{}, {sha}],tree:{sha:old}}})))
+  await assert.rejects(promote(manual,api({'pulls/11':{...pull,mergeable:false}}),send),/conflicted/)
+  assert.equal(calls.length,3)
+})
+
+test('tag creation is pinned, cannot overwrite and can resume a partial stable publish', () => {
+  const env = {...push,RELEASE_TAG:beta,SOURCE_SHA:sha}
+  const writes = []
+  reserveTag(env,api({[refs]:[]}),(...args)=>writes.push(args))
+  assert.deepEqual(writes,[['git/refs',{ref:'refs/tags/'+beta,sha}]])
+  reserveTag(env,api(),()=>assert.fail('must not replace a tag'))
+  assert.throws(()=>reserveTag(env,api({['git/ref/tags/'+beta]:ref(old)})))
+  const tag = 'v'+base
+  reserveTag({...manual,RELEASE_TAG:tag,SOURCE_SHA:main},api({
+    [refs]:[betaRef,{ref:'refs/tags/'+tag,...ref(main)}],[head]:ref(main),['git/ref/tags/'+tag]:ref(main),
+  }),()=>assert.fail('must not replace an existing stable release'))
+})
+
+test('release notes identify the tested artifact and both published files must match', t => {
+  const dir=mkdtempSync(join(tmpdir(),'dsh-nextcue-assets-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const plan=releasePlan(manifest(meta,beta))
+  const hash=data=>createHash('sha256').update(data).digest('hex')
+  const assets=[asset,asset+'.sha256'].map(name=>{
+    writeFileSync(join(dir,name),name)
+    return {name,state:'uploaded',digest:'sha256:'+hash(name)}
+  })
+  checkAssets({...release,assets},plan,dir)
+  assert.throws(()=>checkAssets({...release,assets:assets.slice(0,1)},plan,dir))
+  const body=notes({RELEASE_TAG:beta,FILE:asset,BUILD_SHA256:hash(asset),GITHUB_RUN_ID:'42',SOURCE_SHA:sha},
+    meta,'## '+base+'\n- Changes\n## 0.0.1\n- Previous',[])
+  assert.ok(body.includes(asset) && body.includes('Changes') && !body.includes('Previous'))
+  assert.ok(body.includes('<!-- dsh-nextcue:run=42 -->'))
+})

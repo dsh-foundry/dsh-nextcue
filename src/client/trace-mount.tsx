@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { NS, getInterfaceLanguage, type Translate } from './store.js'
+import { NS, PLUGIN_NAME, getInterfaceLanguage, type Translate } from './store.js'
 import { NextCueTrace } from './trace-panel.js'
 import { hostLanguage } from './locale.js'
 import { session as messages } from './catalogs.js'
@@ -50,7 +50,7 @@ function TraceIcon({ size = 16 }: { size?: number }) {
 }
 
 function TraceTitle() {
-  return <span>NextCue</span>
+  return <span>{PLUGIN_NAME}</span>
 }
 
 function TraceBody({ sessionId, t, useTabInfo, useProjection }: TraceProps) {
@@ -101,7 +101,7 @@ export function mountTrace(ctx: TraceContext): Dispose {
       if (opener === open) setOpener(null)
     }
     try {
-      const title = () => 'NextCue'
+      const title = () => PLUGIN_NAME
       const t = ctx.locale.bind?.(NS)
       release.push(sidebarRightTabs.register({
         id: TRACE, kind: TRACE, title, guide: [{

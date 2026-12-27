@@ -37,7 +37,7 @@
   "gates.fatigue": "Paused after repeated dismissals.",
   "gates.first-turn": "Automatic suggestions are limited to the first turn.",
   "gates.ineligible": "This turn was not eligible for inference.",
-  "gates.manual-only": "Automatic suggestions are off. Use NextCue manually.",
+  "gates.manual-only": "Automatic suggestions are off. Use dsh-nextcue manually.",
   "gates.running": "The session was still running.",
   "gates.unavailable": "The model service was not ready.",
   "intents.accept-handoff": "Accept handoff",
