@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadClientRuntime } from './client-runtime.mjs'
+import meta from '../package.json' with { type: 'json' }
 
+const oldBuild = meta.version === '0.1.0-beta.1' ? '0.1.0-beta.0' : '0.1.0-beta.1'
 const SETTINGS = 'dsh-cue.settings.v1'
 const LEDGER = 'dsh-cue.ledger.v2'
 const LEGACY = 'dsh-cue.ledger.v1'
@@ -390,7 +392,7 @@ test('the tab list moves keyboard focus, wraps at both ends and lets Tab leave',
 })
 
 test('without current samples the version picker shows tagged history, with explicit current and past views', async t => {
-  const old = { build: '0.1.0-beta.1', trigger: 'auto', attemptId: 'old', ts: Date.now() }
+  const old = { build: oldBuild, trigger: 'auto', attemptId: 'old', ts: Date.now() }
   const ui = await mount(t, 'zh', [
     { ...old, event: 'model-call', modelOutcome: 'accepted', prepareMs: 12, firstTextMs: 62, firstCandidateMs: 120 },
     { ...old, event: 'impression', carrier: 'ghost', source: 'model.followup',
@@ -422,7 +424,7 @@ test('without current samples the version picker shows tagged history, with expl
 })
 
 test('another window supplies the first current sample without closing settings or mixing builds', async t => {
-  const base = { build:'0.1.0-beta.1', trigger:'auto', attemptId:'same-id', sessionId:'same', ts:Date.now() }
+  const base = { build:oldBuild, trigger:'auto', attemptId:'same-id', sessionId:'same', ts:Date.now() }
   const call = { ...base, event:'model-call', modelOutcome:'accepted', prepareMs:15, firstTextMs:120 }
   const display = { ...base, event:'impression', carrier:'ghost', source:'model.followup',
     delivery:'live', position:0, firstDisplayMs:650, turnDisplayMs:680 }
@@ -468,7 +470,7 @@ test('another window supplies the first current sample without closing settings 
 
 test('empty timing explains legacy, disabled, unconfirmed and manual-only traffic', async t => {
   const auto = { ts:Date.now(), trigger:'auto', event:'model-call', attemptId:'legacy', firstCandidateMs:450 }
-  const ui = await mount(t, 'en', [auto, { ...auto, build:'0.1.0-beta.1', trigger:'manual' }])
+  const ui = await mount(t, 'en', [auto, { ...auto, build:oldBuild, trigger:'manual' }])
   ui.open('performance')
   const panel = active(ui, 'performance')
   const build = panel.querySelector('select').value
@@ -710,7 +712,7 @@ for (const lang of ['zh', 'en']) {
 
 function autoRows(turn, ms = 2000) {
   const base = { sessionId: 's', turnKey: 's:turn:' + turn, opportunityId: 'o' + turn,
-    build: '0.1.0-beta.2', trigger: 'auto' }
+    build: meta.version, trigger: 'auto' }
   const candidate = { ...base, source: 'model.followup', carrier: 'ghost', position: 0, exposureId: 'view' + turn }
   return [
     { ...base, event: 'opportunity', eligible: true },
@@ -751,7 +753,7 @@ test('old, inconsistent or unlinked display clocks never count as measured sends
   const changes = [
     [2, { turnDisplayMs: undefined }], [2, { turnDisplayMs: '500' }], [2, { turnDisplayMs: 449 }],
     [2, { firstDisplayMs: -1 }], [2, { attemptId: 'orphan' }], [1, { modelOutcome: 'error' }],
-    [1, { build: '0.1.0-beta.1' }], [1, { cached: true }], [4, { opportunityId: 'other' }],
+    [1, { build: oldBuild }], [1, { cached: true }], [4, { opportunityId: 'other' }],
     [0, { sessionId: 'other' }], [1, { turnKey: 'other' }], [0, { opportunityId: 'other' }],
   ]
   const rows = changes.flatMap(([index, patch], n) => {

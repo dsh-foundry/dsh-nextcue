@@ -20,6 +20,8 @@ npm run release:check
 
 修改 `src/` 中的 TypeScript 或 TSX，构建会重新生成 `lib/`。开发时可用 `pnpm watch`。修改宿主模块或安装包文件后，请运行 `npm run release:check` 验证安装包。如需验证与特定 Harness Web 依赖的兼容性，设置 `DSH_HARNESS_ROOT` 为已安装依赖的 Harness 源码根目录并再次运行 `npm test`。
 
+CI 会校验 PR 的目标分支、隐私、代码和安装包。可以在 **Actions → CI** 下载 `.tgz` 和 SHA-256 校验文件。提交或合并 PR 不会发布版本。
+
 ## 翻译与界面文案
 
 1. 每种语言的十份 JSON 词典按功能分组。修改会话概览时，在同一 PR 中更新 [英文](locale/en)和[中文](locale/zh)的 `trace/session.json`。顶层 `locale/en.json` 和 `locale/zh.json` 只提供 Harness 插件目录元数据。
@@ -47,6 +49,8 @@ npm run release:check
 ### Local development
 
 Use Node.js 26 and pnpm 12.26.0. Run the commands above at the repository root. After installation, the checks run without a provider key, a live session or a Harness checkout. Edit TypeScript and TSX in `src/`. The build replaces `lib/`. Use `pnpm watch` while iterating. For optional integration checks, set `DSH_HARNESS_ROOT` to a Harness checkout with its web dependencies installed and rerun `npm test`.
+
+CI checks PR routing, privacy, code and packaging. Download the `.tgz` and SHA-256 checksum from **Actions → CI**. Opening or merging a PR never publishes a release.
 
 ### Translations
 

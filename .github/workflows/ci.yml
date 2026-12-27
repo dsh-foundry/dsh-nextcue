@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify plugin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check release PR source
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$HEAD_REPO" != "$GITHUB_REPOSITORY" || "$GITHUB_HEAD_REF" != develop ]]; then
+            echo "::error::Only this repository's develop branch can target main. Send contributions to develop."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.26.0
+          pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Check privacy, lint, types, build and tests
+        run: npm run check
+
+      - name: Verify the built Harness plugin and checksum
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          node scripts/release.mjs "$tag" "$RUNNER_TEMP/plugin"
+          git diff --quiet HEAD
+          cd "$RUNNER_TEMP/plugin"
+          sha256sum -c dsh-nextcue-*.tgz.sha256
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-nextcue-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/plugin/dsh-nextcue-*.tgz
+            ${{ runner.temp }}/plugin/dsh-nextcue-*.tgz.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
