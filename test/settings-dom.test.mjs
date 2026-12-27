@@ -10,11 +10,12 @@ const LEGACY = 'dsh-cue.ledger.v1'
 const MEMORY = 'dsh-cue.memory.v1'
 const DISMISSED = 'dsh-cue.dismissed.v1'
 const FATIGUE = 'dsh-cue.fatigue.v1'
+const ARCHIVE = 'dsh-nextcue.keep-traces.v1'
 const tabs = ['general', 'overview', 'adoption', 'model', 'performance']
 
 // Exercise the registered settings section in its own browser realm. No chat
 // session is mounted and all ledger data is local to this synthetic window.
-async function mount(t, lang = 'en', rows = []) {
+async function mount(t, lang = 'en', rows = [], setup) {
   const { JSDOM, VirtualConsole, react, reactDOM, cue } = loadClientRuntime()
   const errors = [], calls = [], disposers = []
   const virtualConsole = new VirtualConsole()
@@ -42,6 +43,7 @@ async function mount(t, lang = 'en', rows = []) {
     { event: 'accept', ts: Date.now(), source: 'model.followup', trigger: 'auto' },
   ]))
   localStorage.setItem(LEGACY, JSON.stringify([{ event: 'manual-request' }]))
+  setup?.({ window, localStorage })
   react.runInContext(context)
   reactDOM.runInContext(context)
   window.__ModuleLoader__ = {
@@ -110,7 +112,7 @@ function active(ui, id) {
   return panel
 }
 
-// JSDOM has no IndexedDB. Provide only the recovery path needed here.
+// JSDOM has no IndexedDB. Provide only empty totals and the clear operation.
 // check-trace-archive.mjs exercises real Chromium commits, aborts and restart.
 function recoverStorage(ui) {
   const stores = []
@@ -118,7 +120,14 @@ function recoverStorage(ui) {
     open() {
       const request = { result: {
         transaction() {
-          const tx = { objectStore: name => ({ clear: () => stores.push(name) }) }
+          const tx = { objectStore: name => ({
+            clear: () => stores.push(name),
+            getAll() {
+              const request = { result: [] }
+              queueMicrotask(() => request.onsuccess())
+              return request
+            },
+          }) }
           queueMicrotask(() => tx.oncomplete())
           return tx
         },
@@ -128,6 +137,35 @@ function recoverStorage(ui) {
     },
   }
   return stores
+}
+
+test('trace history starts off, requires explicit opt-in and stops when the preference is removed', async t => {
+  const ui = await mount(t, 'en', [], recoverStorage)
+  const { localStorage, click, storageEvent } = ui
+  const button = ui.toggle('archive')
+  assert.equal(button.disabled, false)
+  assert.equal(button.getAttribute('aria-checked'), 'false')
+  assert.equal(localStorage.getItem(ARCHIVE), null)
+  click(button)
+  assert.equal(localStorage.getItem(ARCHIVE), 'true')
+  assert.equal(button.getAttribute('aria-checked'), 'true')
+  localStorage.removeItem(ARCHIVE)
+  storageEvent(ARCHIVE)
+  assert.equal(button.getAttribute('aria-checked'), 'false')
+  assert.equal(button.disabled, false)
+})
+
+for (const value of ['true', 'false', '"true"', '{']) {
+  test('trace history honors only saved booleans at startup (' + value + ')', async t => {
+    const ui = await mount(t, 'en', [], env => {
+      recoverStorage(env)
+      env.localStorage.setItem(ARCHIVE, value)
+    })
+    const button = ui.toggle('archive')
+    assert.equal(button.getAttribute('aria-checked'), String(value === 'true'))
+    assert.equal(button.disabled, value !== 'true' && value !== 'false')
+    assert.equal(ui.localStorage.getItem(ARCHIVE), value)
+  })
 }
 
 async function expectClearResult(ui, stores, success) {
