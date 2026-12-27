@@ -50,6 +50,8 @@ test('source modes do not affect archive identity or change during packaging', a
   chmodSync(client, 0o755)
   const restricted = await verifyPackage({ source:opts.source, output:work(t) })
   assert.equal(restricted.sha256, normal.sha256)
+  const shared = await verifyPackage({ source:opts.source, output:work(t), singlePack:true })
+  assert.equal(shared.sha256, normal.sha256)
   assert.equal(lstatSync(readme).mode & 0o777, 0o600)
   assert.equal(lstatSync(client).mode & 0o777, 0o755)
 })
@@ -134,12 +136,14 @@ test('an unreviewed extra runtime file is blocked even if the wildcard allows it
   const opts = fixture(t)
   writeFileSync(join(opts.source, 'lib/host/unreviewed.js'), 'export default 1')
   await assert.rejects(verifyPackage(opts), /unexpected, duplicate or missing package files/)
+  await assert.rejects(verifyPackage({ ...opts, singlePack:true }), /unexpected, duplicate or missing package files/)
 })
 
 test('broken client registration blocks the built package', async t => {
   const opts = fixture(t)
   writeFileSync(join(opts.source, 'lib/client/index.js'), 'void 0')
   await assert.rejects(verifyPackage(opts), /client loader registration/)
+  await assert.rejects(verifyPackage({ ...opts, singlePack:true }), /client loader registration/)
 })
 
 test('only the runtime icon from assets enters the npm package', async t => {

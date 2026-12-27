@@ -11,6 +11,7 @@ import { checkEnvironment, checkReleaseRef, checkReleaseSource } from '../script
 import { checkApproval, checkEvaluatedBuild } from '../scripts/release-approval.mjs'
 
 const meta = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
+const releaseScript = fileURLToPath(new URL('../scripts/release.mjs', import.meta.url))
 const plan = releasePlan(meta)
 const beta = { ...meta, version: '1.2.3-beta.10', publishConfig: { access: 'public', tag: 'next' } }
 const stable = { ...meta, version: '1.2.3', publishConfig: { access: 'public', tag: 'latest' } }
@@ -36,13 +37,12 @@ test('offline rehearsal writes the exact verified archive and a matching portabl
   const dir = mkdtempSync(join(tmpdir(), 'nextcue-release-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const report = await prepareRelease(plan.tag, dir)
+  assert.equal(report.reproducible, true)
   assert.equal(report.published, false)
   assert.equal(report.productionPass, false)
   assert.equal(report.archive, join(dir, plan.filename))
   assert.equal(inspectArchive(plan, dir, report.sha256).length, report.size)
-  const inspect = overrides => execFileSync(process.execPath, [
-    fileURLToPath(new URL('../scripts/release.mjs', import.meta.url)), 'inspect', dir, report.sha256,
-  ], {
+  const inspect = overrides => execFileSync(process.execPath, [releaseScript, 'inspect', dir, report.sha256], {
     stdio: 'pipe',
     env: { ...process.env, GITHUB_REF_NAME: plan.tag, CHANNEL: plan.channel, FILE: plan.filename, ...overrides },
   })
@@ -55,6 +55,21 @@ test('offline rehearsal writes the exact verified archive and a matching portabl
   writeFileSync(report.checksum, checksum)
   writeFileSync(report.archive, 'replacement')
   assert.throws(() => inspectArchive(plan, dir, report.sha256), /differs/)
+})
+
+test('single-pack CLI verifies the shared candidate without claiming a reproducibility check', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'nextcue-candidate-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const prepare = (...args) => execFileSync(process.execPath, [releaseScript, plan.tag, dir, ...args], { stdio: 'pipe' })
+  assert.throws(() => prepare('--unknown'), /Usage:/)
+  assert.throws(() => prepare('--single-pack', '--extra'), /Usage:/)
+  const report = JSON.parse(prepare('--single-pack'))
+  assert.equal(report.reproducible, null)
+  assert.equal(report.entriesLoaded, true)
+  assert.equal(report.channel, plan.channel)
+  assert.equal(report.published, false)
+  assert.equal(report.productionPass, false)
+  assert.equal(inspectArchive(plan, dir, report.sha256).length, report.size)
 })
 
 test('npm retries require identical bytes, matching repository and dist-tag and cannot roll back a channel', () => {

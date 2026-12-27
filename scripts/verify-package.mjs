@@ -34,7 +34,7 @@ function checkMembers(names) {
     'unexpected, duplicate or missing package files')
 }
 
-function checkMetadata(dir) {
+export function checkMetadata(dir) {
   const meta = JSON.parse(read(dir, 'package.json'))
   assert.equal(meta.name, packageName, 'unexpected distribution package name')
   assert.equal(meta.private, undefined, 'remove the private flag from the distribution package')
@@ -111,7 +111,7 @@ function checkContents(dir) {
 
 // Load from the extracted archive, never from a working-copy import. This
 // detects omitted local modules and a broken browser loader registration.
-async function smoke(dir) {
+export async function smoke(dir) {
   const host = await import(pathToFileURL(join(dir, 'lib/host/index.js')))
   assert.equal(host.name, packageName, 'host package identity mismatch')
   const services = new Map()
@@ -188,7 +188,7 @@ function pack(source, temp, version, dryRun = false) {
   return { archive, filename:bundle.filename, sha256:digest(bytes), size:bytes.length }
 }
 
-export async function verifyPackage({ source=root, output } = {}) {
+export async function verifyPackage({ source=root, output, singlePack=false } = {}) {
   const dir = realpathSync(source)
   const temp = mkdtempSync(join(tmpdir(), 'dsh-nextcue-pack-'))
   try {
@@ -202,8 +202,12 @@ export async function verifyPackage({ source=root, output } = {}) {
     // wildcard match must fail even though it is absent from the allowlist.
     pack(dir, temp, version, true)
     const first = pack(stage(dir, temp), temp, version)
-    const again = pack(stage(dir, temp), temp, version)
-    assert.equal(first.sha256, again.sha256, 'repacked archive digest changed')
+    // Actions runs the reproducibility test separately before creating its
+    // shared candidate. Keep every check on that candidate's actual bytes.
+    if (!singlePack) {
+      const again = pack(stage(dir, temp), temp, version)
+      assert.equal(first.sha256, again.sha256, 'repacked archive digest changed')
+    }
     const list = flags => execFileSync('tar', [flags, first.archive], { encoding:'utf8' }).trimEnd().split('\n')
     checkMembers(list('-tzf').map(path => {
       assert.ok(path.startsWith('package/'), 'unexpected tar prefix')
@@ -225,7 +229,7 @@ export async function verifyPackage({ source=root, output } = {}) {
     const archive = join(destination, first.filename)
     copyFileSync(first.archive, archive, constants.COPYFILE_EXCL)
     return { ok:true, name, version, archive, sha256:first.sha256, size:first.size, files:files.length,
-      reproducible:true, entriesLoaded:true, published:false, productionPass:false }
+      reproducible:singlePack ? null : true, entriesLoaded:true, published:false, productionPass:false }
   } finally {
     rmSync(temp, { recursive:true, force:true })
   }
