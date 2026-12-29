@@ -26,13 +26,13 @@ test('real package is reproducible and both entries load from the extracted tarb
   const output = work(t)
   const report = await verifyPackage({ output })
   const meta = JSON.parse(readFileSync(join(root, 'package.json')))
-  assert.equal(report.name, 'dsh-nextcue')
+  assert.equal(report.name, '@dsh-foundry/dsh-nextcue')
   assert.equal(report.version, meta.version)
   assert.equal(report.reproducible, true)
   assert.equal(report.entriesLoaded, true)
   assert.equal(report.productionPass, false)
   assert.equal(report.published, false)
-  assert.equal(report.archive, join(output, meta.name + '-' + meta.version + '.tgz'))
+  assert.equal(report.archive, join(output, 'dsh-nextcue-' + meta.version + '.tgz'))
   assert.equal(createHash('sha256').update(readFileSync(report.archive)).digest('hex'), report.sha256)
   const keep = 'already present'
   writeFileSync(report.archive, keep)
@@ -112,8 +112,8 @@ test('the Cordis patch cannot alias another plugin on install or removal', async
   const opts = fixture(t)
   const file = join(opts.source, 'cordis.patch.yml')
   const original = readFileSync(file, 'utf8')
-  for (const field of ['id', 'name']) {
-    writeFileSync(file, original.replace(field + ': dsh-nextcue', field + ': other-plugin'))
+  for (const line of ['id: dsh-nextcue', 'name: "@dsh-foundry/dsh-nextcue"']) {
+    writeFileSync(file, original.replace(line, line.replace('dsh-nextcue', 'other-plugin')))
     await assert.rejects(verifyPackage(opts), /invalid Cordis package identity/)
   }
 })
@@ -147,7 +147,10 @@ test('an unreviewed extra runtime file is blocked even if the wildcard allows it
 
 test('broken client registration blocks the built package', async t => {
   const opts = fixture(t)
-  writeFileSync(join(opts.source, 'lib/client/index.js'), 'void 0')
+  const file = join(opts.source, 'lib/client/index.js')
+  writeFileSync(file, 'window.__ModuleLoader__.load({ id: "dsh-nextcue" })')
+  await assert.rejects(verifyPackage(opts), /full npm package name/)
+  writeFileSync(file, 'void 0')
   await assert.rejects(verifyPackage(opts), /client loader registration/)
   await assert.rejects(verifyPackage({ ...opts, singlePack:true }), /client loader registration/)
 })

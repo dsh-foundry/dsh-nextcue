@@ -28,7 +28,7 @@ export default defineConfig([
     outputOptions: {
       entryFileNames: 'index.js',
       exports: 'default',
-      banner: 'window.__ModuleLoader__.load({ id: "dsh-nextcue", factory: (require) => {',
+      banner: 'window.__ModuleLoader__.load({ id: "@dsh-foundry/dsh-nextcue", factory: (require) => {',
       intro: 'const module = { exports: {} };',
       footer: 'return module.exports; } });',
     },

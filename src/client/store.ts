@@ -1,6 +1,6 @@
 import * as React from 'react'
 import type { NextCueConfig, NextCueSourceGroup, ModelOutcome, Rejection } from '../types.js'
-import { name, version } from '../../package.json'
+import { version } from '../../package.json'
 import { generationRulesOf } from '../host/preferences.js'
 import { protocol } from './catalogs.js'
 import { isLanguage } from './locale.js'
@@ -11,7 +11,7 @@ export type { Translate } from './locale.js'
 
 /** Locale namespace owned by this plugin. */
 export const NS = 'nextcue'
-export const PLUGIN_NAME = name
+export const PLUGIN_NAME = 'dsh-nextcue'
 export const BUILD = version
 // Stable storage keys preserve opt-outs, limits and history.
 export const SETTINGS_KEY = 'dsh-cue.settings.v1'

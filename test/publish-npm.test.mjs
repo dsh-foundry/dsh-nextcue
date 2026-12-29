@@ -6,7 +6,7 @@ import { checkRegistry, npmPlan } from '../scripts/publish-npm.mjs'
 
 const meta = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const env = {
-  OPERATION: 'stable', GITHUB_EVENT_NAME: 'workflow_dispatch', NEXTCUE_NPM_PACKAGE: 'dsh-nextcue',
+  OPERATION: 'stable', GITHUB_EVENT_NAME: 'workflow_dispatch', NEXTCUE_NPM_PACKAGE: '@dsh-foundry/dsh-nextcue',
   RELEASE_TAG: 'v1.2.4', FILE: 'dsh-nextcue-1.2.4.tgz',
 }
 const plan = npmPlan(env, meta)
@@ -15,7 +15,7 @@ const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64'
 const before = { name: plan.name, repository: meta.repository, 'dist-tags': { latest: '1.2.3' }, versions: {} }
 const after = { ...before, 'dist-tags': { latest: plan.version }, versions: { [plan.version]: { dist: { integrity } } } }
 const reply = doc => async url => {
-  assert.equal(url, 'https://registry.npmjs.org/dsh-nextcue')
+  assert.equal(url, 'https://registry.npmjs.org/@dsh-foundry%2fdsh-nextcue')
   return { ok: true, json: async () => doc }
 }
 
@@ -23,7 +23,7 @@ test('only explicitly enabled stable dispatches may use the tested archive', () 
   assert.equal(plan.version, '1.2.4')
   for (const invalid of [
     { OPERATION: 'beta' }, { OPERATION: 'dry-run' }, { GITHUB_EVENT_NAME: 'push' },
-    { NEXTCUE_NPM_PACKAGE: undefined }, { NEXTCUE_NPM_PACKAGE: 'other' }, { FILE: 'other.tgz' },
+    { NEXTCUE_NPM_PACKAGE: 'dsh-nextcue' }, { NEXTCUE_NPM_PACKAGE: undefined }, { NEXTCUE_NPM_PACKAGE: 'other' }, { FILE: 'other.tgz' },
     { RELEASE_TAG: 'v1.2.4-beta.1', FILE: 'dsh-nextcue-1.2.4-beta.1.tgz' },
   ]) assert.throws(() => npmPlan({ ...env, ...invalid }, meta))
 })

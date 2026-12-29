@@ -170,7 +170,7 @@ jobs:
   npm:
     if: >-
       github.event_name == 'workflow_dispatch' && needs.plan.outputs.mode == 'stable' &&
-      needs.github-release.result == 'success' && vars.NEXTCUE_NPM_PACKAGE == 'dsh-nextcue'
+      needs.github-release.result == 'success' && vars.NEXTCUE_NPM_PACKAGE == '@dsh-foundry/dsh-nextcue'
     needs: [plan, build, github-release]
     runs-on: ubuntu-24.04
     timeout-minutes: 8

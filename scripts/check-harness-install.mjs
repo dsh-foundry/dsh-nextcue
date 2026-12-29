@@ -15,7 +15,8 @@ import { isEarlier, releaseChannel } from './versioning.mjs'
 
 const run = promisify(execFile)
 const cli = process.env.DSH_EXECUTABLE || '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
-const candidate = 'dsh-nextcue'
+const id = 'dsh-nextcue'
+const candidate = '@dsh-foundry/dsh-nextcue'
 const repository = 'git+https://github.com/dsh-foundry/dsh-nextcue.git'
 const sha = (buffer, algorithm = 'sha256', encoding = 'hex') => createHash(algorithm).update(buffer).digest(encoding)
 const json = file => JSON.parse(readFileSync(file, 'utf8'))
@@ -38,7 +39,7 @@ export function readArchive(path) {
   assert.equal(meta.private, undefined, 'candidate must be a distribution build')
   assert.ok(meta.author === 'ai-zen-future' && meta.repository?.url === repository, 'unexpected package source')
   const patch = read('cordis.patch.yml').toString('utf8').replace(/\s+/gu, ' ').trim()
-  assert.ok(patch === '- insert: - id: ' + meta.name + ' name: ' + meta.name, 'unexpected bundle identity')
+  assert.ok(patch === '- insert: - id: ' + id + ' name: ' + JSON.stringify(meta.name), 'unexpected bundle identity')
   const client = read('lib/client/index.js')
   const host = read('lib/host/index.js')
   return { file, meta, channel, client, host, sha256:sha(readFileSync(file)) }
@@ -59,8 +60,9 @@ async function withRegistry(packages, check) {
   const bodies = new Map()
   const fetched = new Set()
   const metadata = { name:candidate, versions:{}, 'dist-tags':{}, time:{} }
+  const metadataPath = '/' + candidate
   const server = createServer((req, res) => {
-    if (req.method === 'GET' && req.url === '/' + candidate) {
+    if (req.method === 'GET' && req.url.replace(/%2f/iu, '/') === metadataPath) {
       res.writeHead(200, { 'Content-Type':'application/json' }).end(JSON.stringify(metadata))
     } else if (req.method === 'GET' && bodies.has(req.url)) {
       fetched.add(req.url)
@@ -73,7 +75,7 @@ async function withRegistry(packages, check) {
     const origin = 'http://127.0.0.1:' + server.address().port
     for (const pkg of packages) {
       const { version } = pkg.meta
-      const path = '/' + candidate + '/-/' + candidate + '-' + version + '.tgz'
+      const path = '/' + candidate + '/-/' + id + '-' + version + '.tgz'
       const bytes = readFileSync(pkg.file)
       assert.equal(sha(bytes), pkg.sha256, 'archive changed before registry verification')
       const dist = { tarball:origin + path, integrity:'sha512-' + sha(bytes, 'sha512', 'base64') }
@@ -96,7 +98,7 @@ export function isolatedEnv(root, registry) {
   return {
     HOME:home, DSH_HOME:join(root, 'dsh'), TMPDIR:join(root, 'tmp'),
     XDG_CONFIG_HOME:join(home, '.config'), XDG_CACHE_HOME:join(home, '.cache'), XDG_DATA_HOME:join(home, '.local/share'),
-    PATH:[dirname(process.execPath), '/usr/bin', '/bin', '/usr/sbin'].join(':'), LANG:'en_US.UTF-8', SHELL:'/bin/sh',
+    PATH:[dirname(cli), dirname(process.execPath), '/usr/bin', '/bin', '/usr/sbin'].join(':'), LANG:'en_US.UTF-8', SHELL:'/bin/sh',
     DSH_TELEMETRY_DISABLED:'1', DO_NOT_TRACK:'1', CI:'1', npm_config_ignore_scripts:'true',
     npm_config_registry:registry || 'http://127.0.0.1:1', npm_config_offline:registry ? 'false' : 'true',
   }
@@ -171,21 +173,22 @@ async function profile(root, report, registry) {
     const present = Boolean(installed)
     const [listed] = JSON.parse(await plugin('list', '--depth', '0', '--json'))
     const profile = json(join(dir, 'package.json'))
-    const config = await command('--profile', 'web', '--dump-config')
+    const unquote = text => text.replaceAll(JSON.stringify(candidate), candidate).replaceAll("'" + candidate + "'", candidate)
+    const config = unquote(await command('--profile', 'web', '--dump-config'))
     assert.deepEqual(profile.dsh.profile.bundles.filter(name => name === candidate), present ? [candidate] : [])
     const path = join(dir, 'node_modules', candidate)
     assert.equal(Boolean(listed.dependencies?.[candidate]), present)
     assert.equal(Boolean(profile.dependencies?.[candidate]), present)
     assert.equal(existsSync(path), present)
     if (!present) {
-      assert.ok(!config.includes('\n- id: ' + candidate + '\n'), 'stale plugin configuration')
-      assert.ok(!readFileSync(join(dir, 'pnpm-lock.yaml'), 'utf8').includes('  ' + candidate + ':'), 'stale lockfile dependency')
+      assert.ok(!config.includes('\n- id: ' + id + '\n'), 'stale plugin configuration')
+      assert.ok(!unquote(readFileSync(join(dir, 'pnpm-lock.yaml'), 'utf8')).includes('  ' + candidate + ':'), 'stale lockfile dependency')
     } else {
       assert.equal(listed.dependencies[candidate].version, installed.meta.version)
       assert.ok(realpathSync(path).startsWith(dir + '/node_modules/'), 'expected an installation, not a source link')
       assert.ok(readFileSync(join(path, 'lib/client/index.js')).equals(installed.client))
       assert.ok(readFileSync(join(path, 'lib/host/index.js')).equals(installed.host))
-      const patch = '- id: ' + candidate + '\n  name: ' + candidate + '\n'
+      const patch = '- id: ' + id + '\n  name: ' + candidate + '\n'
       assert.ok(config.includes(patch))
       assert.equal(config.includes(patch + '  disabled: true'), !enabled)
     }
@@ -200,7 +203,7 @@ async function profile(root, report, registry) {
       await verify(stage, pkg)
     },
     async toggle(pkg, enabled) {
-      writeFileSync(entry, enabled ? '[]\n' : '- id: ' + pkg.meta.name + '\n  disabled: true\n')
+      writeFileSync(entry, enabled ? '[]\n' : '- id: ' + id + '\n  disabled: true\n')
       await verify(enabled ? 'enable' : 'disable', pkg, enabled)
     },
     async remove(pkg, stage) {

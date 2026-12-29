@@ -65,17 +65,19 @@ test('market screenshots must be distinct README attachments and exclude the dem
   }
 })
 
-test('market details, README headings and UI labels use the package name in both languages', () => {
+test('market details, README headings and UI labels use the stable plugin ID in both languages', () => {
+  const pluginId = 'dsh-nextcue'
+  assert.equal(meta.name, '@dsh-foundry/' + pluginId)
   for (const [lang, file] of [['en', 'README.md'], ['zh', 'README.zh-CN.md']]) {
     const { meta: locale } = JSON.parse(read('locale/' + lang + '.json'))
     assert.equal(locale.detail, file)
     assert.ok(meta.files.includes(file))
-    assert.equal(locale.title, meta.name)
+    assert.equal(locale.title, pluginId)
     assert.ok(locale.description.trim())
-    assert.ok(read(file).split('\n')[0].endsWith(' ' + meta.name + '</h1>'))
+    assert.ok(read(file).split('\n')[0].endsWith(' ' + pluginId + '</h1>'))
     for (const [catalog, key] of [['composer', 'trigger.name'], ['settings', 'settings.label']]) {
       const messages = JSON.parse(read('locale/' + lang + '/' + catalog + '.json'))
-      assert.equal(messages[key], meta.name)
+      assert.equal(messages[key], pluginId)
     }
   }
 })

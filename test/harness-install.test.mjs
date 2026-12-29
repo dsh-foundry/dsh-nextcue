@@ -36,13 +36,13 @@ function archiveFactory(t) {
   return function pack(version = '0.1.0', overrides = {}, patch = 'dsh-nextcue') {
     const archive = join(root, 'test-' + ++id + '.tgz')
     const meta = {
-      name:'dsh-nextcue', version, author:'ai-zen-future',
+      name:'@dsh-foundry/dsh-nextcue', version, author:'ai-zen-future',
       repository:{ url:'git+https://github.com/dsh-foundry/dsh-nextcue.git' },
       engines:{ dsh:'0.3.0-rc.5' }, dsh:{ bundle:{ patch:'./cordis.patch.yml' } },
       ...overrides,
     }
     writeFileSync(join(root, 'package/package.json'), JSON.stringify(meta))
-    writeFileSync(join(root, 'package/cordis.patch.yml'), '- insert:\n    - id: ' + patch + '\n      name: ' + meta.name + '\n')
+    writeFileSync(join(root, 'package/cordis.patch.yml'), '- insert:\n    - id: ' + patch + '\n      name: ' + JSON.stringify(meta.name) + '\n')
     execFileSync('tar', ['-czf', archive, '-C', root, ...files.map(file => 'package/' + file)],
       { env:{ ...process.env, COPYFILE_DISABLE:'1' } })
     return archive
