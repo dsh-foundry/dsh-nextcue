@@ -18,7 +18,9 @@ dsh-nextcue follows [Semantic Versioning](https://semver.org/) starting at `0.1.
 
 ### npm setup
 
-After the first manual publication of the verified GitHub archive, restrict the GitHub environment `npm-stable` to the `develop` branch only. In the npm package settings, allow **npm publish** for GitHub Actions, owner `dsh-foundry`, repository `dsh-nextcue`, workflow `release.yml`, environment `npm-stable`. Set the repository variable `NEXTCUE_NPM_PACKAGE=dsh-nextcue` last. Remove the variable to pause publishing. No npm token is needed.
+The npm package is `@dsh-foundry/dsh-nextcue`. Version `0.1.1` on GitHub predates the npm scope. Its npm build uses the scoped manifest, Cordis package reference and Web module registration. The plugin ID remains `dsh-nextcue`.
+
+After the first manual publication, restrict the GitHub environment `npm-stable` to the `develop` branch only. In the npm package settings, allow **npm publish** for GitHub Actions, owner `dsh-foundry`, repository `dsh-nextcue`, workflow `release.yml`, environment `npm-stable`. Set the repository variable `NEXTCUE_NPM_PACKAGE=@dsh-foundry/dsh-nextcue` last. Remove the variable to pause publishing. No npm token is needed.
 
 Stable sends the same tested archive to npm after GitHub publication. If that job fails, check the registry and rerun only the failed job. Identical bytes already on `latest` are accepted. A conflicting digest, different repository or newer version stops publication.
 - Stable runs and retries require a named `production` reviewer with current Maintain or Admin access. The workflow checks this list directly. There is no second deployment approval.
@@ -35,7 +37,9 @@ dsh-nextcue 从 `0.1.0` 开始遵循[语义化版本](https://semver.org/)。稳
 
 ### npm 配置
 
-首次手动发布已核验的 GitHub 安装包后，将 GitHub 环境 `npm-stable` 限定为仅允许 `develop` 分支部署。在 npm 包设置中为 GitHub Actions 授予 **npm publish** 权限，组织填 `dsh-foundry`，仓库填 `dsh-nextcue`，工作流填 `release.yml`，环境填 `npm-stable`。最后设置仓库变量 `NEXTCUE_NPM_PACKAGE=dsh-nextcue`。删除变量即可暂停同步，无需保存 npm 令牌。
+npm 包名为 `@dsh-foundry/dsh-nextcue`。GitHub 上的 `0.1.1` 早于 npm 组织创建。npm 首发包同步调整了包名、Cordis 引用和 Web 模块注册名，插件 ID 保持 `dsh-nextcue`。
+
+首次手动发布后，将 GitHub 环境 `npm-stable` 限定为仅允许 `develop` 分支部署。在 npm 包设置中为 GitHub Actions 授予 **npm publish** 权限，组织填 `dsh-foundry`，仓库填 `dsh-nextcue`，工作流填 `release.yml`，环境填 `npm-stable`。最后设置仓库变量 `NEXTCUE_NPM_PACKAGE=@dsh-foundry/dsh-nextcue`。删除变量即可暂停同步，无需保存 npm 令牌。
 
 正式版在 GitHub 发布后使用同一份安装包同步 npm。若同步失败，核对 npm 状态后仅重试失败任务。若 `latest` 已指向同版本且文件摘要一致，则直接通过。摘要或仓库不符、渠道已有更新版本时停止发布。
 

@@ -6,13 +6,13 @@ import { pathToFileURL } from 'node:url'
 import { checkAssets } from './publish-github.mjs'
 import { manifest, verifyTarget } from './release-flow.mjs'
 import { githubApi } from './release-guards.mjs'
-import { inspectArchive, registryState, releasePlan } from './release.mjs'
+import { inspectArchive, registryState, registryUrl, releasePlan } from './release.mjs'
 
 export function npmPlan(env, meta) {
   assert.equal(env.OPERATION, 'stable')
   assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
-  assert.equal(env.NEXTCUE_NPM_PACKAGE, 'dsh-nextcue')
   const plan = releasePlan(manifest(meta, env.RELEASE_TAG), env.RELEASE_TAG)
+  assert.equal(env.NEXTCUE_NPM_PACKAGE, plan.name)
   assert.equal(plan.channel, 'latest')
   assert.equal(plan.filename, env.FILE)
   return plan
@@ -20,7 +20,7 @@ export function npmPlan(env, meta) {
 
 export async function checkRegistry(plan, bytes, verify, get = fetch, wait = sleep) {
   for (let attempt = 0; ; attempt++) {
-    const response = await get('https://registry.npmjs.org/' + plan.name, {
+    const response = await get(registryUrl(plan.name), {
       redirect: 'error', signal: AbortSignal.timeout(15000), cache: 'no-store',
     })
     assert.ok(response.ok, 'Cannot read the existing npm package (HTTP ' + response.status + ')')
