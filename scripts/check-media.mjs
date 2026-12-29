@@ -7,7 +7,7 @@ const icon = 'assets/icon.svg'
 const attachment = /^https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u
 const mediaLink = /user-attachments\/|\.(?:webp|svg|png)\b/iu
 
-// Both READMEs use the demo, six screenshots and the architecture diagram from issue #1.
+// Both READMEs use the demo, the four-view overview, six screenshots and the architecture diagram.
 // Check the permanent URLs offline, never the temporary signed redirects.
 function references(body, name) {
   assert.doesNotMatch(body, /\.(?:mp4|webp)\b|<video\b|private-user-images\.|github-production-user-asset|[?&](?:jwt|X-Amz-Signature)=/iu,
@@ -24,10 +24,10 @@ function references(body, name) {
     if (image) links.push(url)
     else assert.doesNotMatch(url, mediaLink, 'embed the image instead of linking to an attachment in ' + name)
   }
-  assert.equal(links.length - 1, 7, 'expected exactly seven Markdown images in ' + name)
+  assert.equal(links.length - 1, 8, 'expected exactly eight Markdown images in ' + name)
   for (const url of links) assert.match(url, attachment, 'invalid attachment URL in ' + name)
   assert.ok(!links.slice(1).includes(links[0]), 'video attachment reused as an image in ' + name)
-  assert.equal(new Set(links).size, 8, 'expected eight distinct attachments in ' + name)
+  assert.equal(new Set(links).size, 9, 'expected nine distinct attachments in ' + name)
   return links
 }
 

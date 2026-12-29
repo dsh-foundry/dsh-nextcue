@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs'
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
 const meta = JSON.parse(read('package.json'))
 
-test('both READMEs use the packaged logo and the same eight Issue attachments', () => {
-  assert.equal(verifyMedia().size, 8)
+test('both READMEs use the packaged logo and the same nine GitHub attachments', () => {
+  assert.equal(verifyMedia().size, 9)
   assert.equal(meta.icon, 'assets/icon.svg')
   assert.ok(meta.files.includes(meta.icon))
 })
@@ -19,7 +19,7 @@ const doc = [
   '',
   urls[0],
   '',
-  ...urls.slice(1, 8).map(url => '![Screenshot](' + url + ')'),
+  ...urls.slice(1, 9).map(url => '![Screenshot](' + url + ')'),
   '[Details](#observability) · [Contributing](CONTRIBUTING.md) · [GitHub](https://github.com/)',
 ].join('\n')
 
@@ -29,13 +29,13 @@ test('each screenshot and the architecture diagram appear once as embedded image
   const link = '[Details](' + urls[1] + ')'
   for (const edited of [doc.replace(image, link), doc + '\n' + link, doc + '\n' + image,
     doc.replace(urls[2], urls[1]), doc.replace(image, '')]) {
-    assert.throws(() => checkMediaLinks(edited, edited, gallery), /attachment|seven Markdown images/)
+    assert.throws(() => checkMediaLinks(edited, edited, gallery), /attachment|eight Markdown images/)
   }
 })
 
 test('media checks reject stale links, signed redirects and mismatched translations', () => {
   const gallery = urls.slice(1, 5)
-  assert.equal(checkMediaLinks(doc, doc, gallery).size, 8)
+  assert.equal(checkMediaLinks(doc, doc, gallery).size, 9)
   for (const invalid of [
     'https://example.invalid/demo.webp',
     'https://private-user-images.githubusercontent.com/demo?jwt=example',

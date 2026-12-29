@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Your next message in DeepSeek Harness, one Tab away.</strong><br />
-  Choose from drafts based on your conversation and task progress. See what informed each suggestion and set your own rules.
+  Choose from drafts based on your conversation and task progress. Set your own rules, compare scores and sources, and track latency, token usage and adoption.
 </p>
 
 <p align="center">
@@ -23,6 +23,12 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 1. **Flexible prediction strategies** — dsh-nextcue uses the conversation and task progress to choose among [six directions](#six-prediction-directions) (Continue, Clarify, Explore, Apply, Verify and Refine). It can suggest the next unfinished step, resume a plan after a side question or adapt when requirements change.
 2. **End-to-end observability** — [Trace a prediction](#observability) to its sources, compare candidate scores and see why a draft was blocked. Track latency, token usage and how often you insert, edit or send a suggestion.
 3. **Personalized suggestions** — Turn automatic suggestions on or off, set a daily token budget for them and write custom rules to fit your workflow. We plan to add more controls over time.
+
+### How did NextCue choose that suggestion?
+
+![Four views show candidate scores, sources and validation, request timing and tokens, and how often drafts were shown, inserted, edited and sent.](https://github.com/user-attachments/assets/c854ac19-ce43-4553-9bbe-b56bd3432078)
+
+In the first turn, the model ranked checking the suspected cause highest. When the user asked to stay on the current step, the next draft asked for a single measurement. That request used 501 of the session’s 1,121 tokens. Both turns showed suggestions. Neither draft was inserted.
 
 ## Quick start
 
