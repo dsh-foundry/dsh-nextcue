@@ -19,7 +19,7 @@
     "dsh": "0.3.0-rc.5"
   },
   "type": "module",
-  "description": "dsh-nextcue drafts your next message in DeepSeek Harness using the current session model. Press Tab to insert and edit it before sending.",
+  "description": "Draft follow-up messages in DeepSeek Harness based on your conversation and task progress. Compare drafts, trace their sources and set custom rules.",
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",
@@ -28,7 +28,10 @@
     "prompt-suggestion",
     "dsh",
     "nextcue",
-    "composer"
+    "composer",
+    "next-message",
+    "context-aware",
+    "tab-completion"
   ],
   "exports": {
     ".": "./lib/host/index.js",

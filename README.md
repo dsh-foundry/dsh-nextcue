@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Your next message in DeepSeek Harness, one Tab away.</strong><br />
-  Next-message suggestions that adapt to your intent, show their sources, and follow your rules.
+  Choose from drafts based on your conversation and task progress. See what informed each suggestion and set your own rules.
 </p>
 
 <p align="center">
@@ -23,7 +23,6 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 1. **Flexible prediction strategies** — dsh-nextcue uses the conversation and task progress to choose among [six directions](#six-prediction-directions) (Continue, Clarify, Explore, Apply, Verify and Refine). It can suggest the next unfinished step, resume a plan after a side question or adapt when requirements change.
 2. **End-to-end observability** — [Trace a prediction](#observability) to its sources, compare candidate scores and see why a draft was blocked. Track latency, token usage and how often you insert, edit or send a suggestion.
 3. **Personalized suggestions** — Turn automatic suggestions on or off, set a daily token budget for them and write custom rules to fit your workflow. We plan to add more controls over time.
-4. **Timely prompts** — Our goal is to go beyond drafting your next message and offer timely prompts when a decision or a check needs your attention.
 
 ## Quick start
 
@@ -125,6 +124,10 @@ DeepSeek Harness supplies the conversation, task progress, tool results and curr
 - **Local history.** **Keep trace history** is off by default. While it is off, dsh-nextcue keeps new trace text in the current window for up to 15 minutes. Local usage statistics are separate.
 - **Optional archiving.** To keep traces, turn on **Settings → dsh-nextcue → General → Keep trace history**. dsh-nextcue stores prompts, raw replies and drafts, including blocked drafts, on this device until you clear them. They may contain conversations or code. dsh-nextcue adds no encryption.
 - **Existing records.** Turning archiving off stops new saves and leaves existing traces intact. To delete all dsh-nextcue records for the current session, open the sidebar gear and choose **Clear session records**. Your conversation stays intact.
+
+## Roadmap
+
+We plan to add prompts when a task needs your decision or a result needs checking.
 
 ## Contributing
 
