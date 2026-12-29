@@ -19,7 +19,7 @@
     "dsh": "0.3.0-rc.5"
   },
   "type": "module",
-  "description": "Draft follow-up messages in DeepSeek Harness based on your conversation and task progress. Compare drafts, trace their sources and set custom rules.",
+  "description": "Draft follow-up messages in DeepSeek Harness based on your conversation and task progress. Compare scores, trace sources and track latency, token usage and adoption.",
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",
