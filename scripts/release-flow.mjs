@@ -82,7 +82,7 @@ export function candidate(sha, tag, api) {
   assert.ok(run.head_sha === sha && run.path === workflow && run.head_branch === 'develop' &&
     run.event === 'push' && run.conclusion === 'success', 'invalid beta run')
   const { jobs } = api(path + '/jobs')
-  for (const job of ['build', 'github-release', ...['ubuntu-24.04','macos-15','windows-2025'].map(os => 'platforms / Install on ' + os)]) {
+  for (const job of ['build', 'github-release', ...['ubuntu-24.04','macos-26','windows-2025'].map(os => 'platforms / Install on ' + os)]) {
     assert.ok(jobs.some(j => j.name === job && j.conclusion === 'success'), 'missing successful job: ' + job)
   }
   return target

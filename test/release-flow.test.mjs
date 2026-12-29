@@ -29,7 +29,7 @@ const release = { tag_name: beta, prerelease: true, draft: false, immutable: tru
   body: 'SHA-256: ' + '1'.repeat(64) + '\n<!-- dsh-nextcue:run=42 -->',
   assets: [asset, asset + '.sha256'].map(name => ({ name, state:'uploaded', digest:'sha256:' + '1'.repeat(64) })) }
 const run = { head_sha: sha, path: '.github/workflows/release.yml', head_branch: 'develop', event: 'push', conclusion: 'success' }
-const jobs = ['build','github-release','platforms / Install on macos-15','platforms / Install on ubuntu-24.04',
+const jobs = ['build','github-release','platforms / Install on macos-26','platforms / Install on ubuntu-24.04',
   'platforms / Install on windows-2025'].map(name => ({ name, conclusion:'success' }))
 const pull = { number: 11, state: 'open', head: { ref: 'develop', repo: { full_name: repo }, sha },
   base: { ref: 'main', sha: old }, mergeable_state: 'clean', mergeable: true }
@@ -98,6 +98,7 @@ test('a release cannot promote a draft, a moved tag, stale develop, unverified a
   for (const change of [
     {[source]:ref(old)}, {['git/ref/tags/'+beta]:ref(old)}, {'actions/runs/42':{...run,event:'workflow_dispatch'}},
     {'actions/runs/42':{...run,head_sha:old}}, {'actions/runs/42/jobs':{jobs:jobs.slice(0,-1)}},
+    {'actions/runs/42/jobs':{jobs:jobs.filter(job => job.name !== 'platforms / Install on macos-26')}},
     ...[{draft:true},{immutable:false},{assets:[]},{body:''},{prerelease:false}].map(m => ({['releases/tags/'+beta]:{...release,...m}})),
   ]) assert.throws(() => candidate(sha,beta,api(change)))
 })
