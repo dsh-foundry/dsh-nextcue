@@ -8,7 +8,7 @@ const run = {
   head_repository: repository, head_branch: 'develop', path: '.github/workflows/release.yml',
 }
 const failure = {
-  id: 456, name: 'platforms / Install on macos-15', conclusion: 'cancelled', runner_id: 0, runner_name: '',
+  id: 456, name: 'platforms / Install on macos-26', conclusion: 'cancelled', runner_id: 0, runner_name: '',
   steps: [], created_at: '2026-12-27T14:55:22Z', completed_at: '2026-12-27T15:10:23Z',
 }
 
