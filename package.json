@@ -1,6 +1,6 @@
 {
   "name": "@dsh-foundry/dsh-nextcue",
-  "version": "0.1.1",
+  "version": "0.1.2-beta.3",
   "license": "MIT",
   "author": "ai-zen-future",
   "repository": {
@@ -13,7 +13,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "latest"
+    "tag": "next"
   },
   "engines": {
     "dsh": ">=0.3.0-rc.5"
