@@ -6,8 +6,7 @@ import { createHash } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { packageName, verifyPackage } from './verify-package.mjs'
-import { isEarlier, releaseChannel } from './versioning.mjs'
+import { isEarlier, releaseChannel, packageName } from './versioning.mjs'
 
 const repository = 'git+https://github.com/dsh-foundry/dsh-nextcue.git'
 const digest = (bytes, algorithm = 'sha256', encoding = 'hex') => createHash(algorithm).update(bytes).digest(encoding)
@@ -37,6 +36,8 @@ export function inspectArchive({ filename }, dir, sha256) {
 
 export async function prepareRelease(tag, output, { singlePack = false } = {}) {
   const plan = releasePlan(metadata(), tag)
+  // Promotion and publication run without project dependencies.
+  const { verifyPackage } = await import('./verify-package.mjs')
   const report = await verifyPackage({ output, singlePack })
   assert.ok(report.ok && report.entriesLoaded && (singlePack || report.reproducible), 'archive verification failed')
   assert.equal(report.name, plan.name)

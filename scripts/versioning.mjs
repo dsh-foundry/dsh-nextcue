@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict'
 
+export const packageName = '@dsh-foundry/dsh-nextcue'
+
+// Used by the dependency-free release gate as well as the SemVer checks.
+export function harnessTargets(range) {
+  const floor = typeof range === 'string' && /^>=(\S+)/u.exec(range)?.[1]
+  assert.ok(floor, 'expected a Harness version range with an inclusive minimum')
+  return [...new Set([floor, '0.4.0-rc.2', '0.4.1-alpha.1'])]
+}
+
 const pattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.(0|[1-9]\d*))?$/u
 
 function parse(version) {

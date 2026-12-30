@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Accept Harness versions from the declared minimum, including later RC and alpha builds. Select the Cordis remote service name exposed by each host.
+- Check the same package across multiple Harness versions before publication and test newly released hosts daily.
+
 ## 0.1.1
 
 ### Changed

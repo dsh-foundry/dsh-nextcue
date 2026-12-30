@@ -5,10 +5,12 @@ import { loadClientRuntime } from './client-runtime.mjs'
 const id = 'dsh-nextcue-trace'
 const tab = 'sidebar.right.pane.tab'
 const fallback = 'conversation.view'
+const legacyKey = 'remote.nextCueSuggestions'
+const currentKey = 'remote:nextCueSuggestions'
 
 // One client activation, with a delayed or changing optional host service.
 // All calls run inside the test realm, with only fixture data.
-async function mount(t, { delayed = false, rejectBody = false } = {}) {
+async function mount(t, { delayed = false, rejectBody = false, remoteKeys = [legacyKey] } = {}) {
   const { JSDOM, VirtualConsole, react, reactDOM, cue } = loadClientRuntime()
   const errors = [], effects = [], slots = new Map(), specs = new Map(), opened = [], calls = []
   const dom = new JSDOM('<div data-composer-card><div data-composer-input contenteditable="true" tabindex="0"></div><main></main></div>', {
@@ -58,12 +60,22 @@ async function mount(t, { delayed = false, rejectBody = false } = {}) {
     },
   }
   const tr = () => 'zh'
+  const bindings = [], releases = []
+  let mounted = false
   const host = {
-    get: () => delayed ? undefined : registry,
-    locale: { register() {}, bind: () => tr }, slots: seat, remote: { async $mount() {} },
+    get(name) {
+      if (name.startsWith('remote')) return mounted && remoteKeys.includes(name) ? rpc : undefined
+      return delayed ? undefined : registry
+    },
+    locale: { register() {}, bind: () => tr }, slots: seat, remote: { async $mount() { mounted = true } },
     effect(fn) { const dispose = fn(); if (typeof dispose === 'function') effects.push(dispose) },
     inject(names, fn) {
-      if (names[0] === 'remote.nextCueSuggestions') return fn({ remote: { nextCueSuggestions: rpc } })
+      if (names[0].startsWith('remote')) {
+        bindings.push(...names)
+        if (!names.every(key => host.get(key))) return
+        const detach = fn({ remote: { nextCueSuggestions: rpc } })
+        return { dispose() { releases.push(...names); detach() } }
+      }
       connect = () => {
         const scope = {
           slots: seat, sidebarRightTabs: registry,
@@ -99,12 +111,24 @@ async function mount(t, { delayed = false, rejectBody = false } = {}) {
     assert.ok(document.querySelector('[role="option"]'))
   }
   return {
-    specs, slots, opened, calls, flushSync, connect, release, showPicker, props, requested,
+    specs, slots, opened, calls, flushSync, connect, release, showPicker, props, requested, bindings, releases,
     detach: () => disconnect?.(),
     definition: () => definition, select: id => { selected = id },
     link: () => document.querySelector('[data-nextcue-trace-open]'),
     ledger: () => window.localStorage.getItem('dsh-cue.ledger.v2'),
   }
+}
+
+for (const remoteKeys of [[legacyKey], [currentKey], [currentKey, legacyKey]]) {
+  test(`one Cordis watcher drives the picker and trace when the host exposes ${remoteKeys.join(' and ')}`, async t => {
+    const h = await mount(t, { remoteKeys })
+    assert.deepEqual(h.bindings, [remoteKeys[0]])
+    await h.showPicker()
+    assert.deepEqual(h.calls, ['start', 'poll'])
+    assert.ok(h.link())
+    h.flushSync(h.release)
+    assert.deepEqual(h.releases, h.bindings)
+  })
 }
 
 test('dsh-nextcue registers one session tab and guide, forwards visibility and revision, and disposes all trace seats', async t => {

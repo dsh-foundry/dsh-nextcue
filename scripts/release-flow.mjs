@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { checkInitiator } from './release-approval.mjs'
 import { checkEnvironment, githubApi } from './release-guards.mjs'
-import { isEarlier, releaseChannel } from './versioning.mjs'
+import { harnessTargets, isEarlier, releaseChannel } from './versioning.mjs'
 import { releasePlan } from './release.mjs'
 
 const repo = 'dsh-foundry/dsh-nextcue'
@@ -82,7 +82,9 @@ export function candidate(sha, tag, api) {
   assert.ok(run.head_sha === sha && run.path === workflow && run.head_branch === 'develop' &&
     run.event === 'push' && run.conclusion === 'success', 'invalid beta run')
   const { jobs } = api(path + '/jobs')
-  for (const job of ['build', 'github-release', ...['ubuntu-24.04','macos-26','windows-2025'].map(os => 'platforms / Install on ' + os)]) {
+  const hosts = harnessTargets(read().engines.dsh).map(version => 'harness / Harness ' + version)
+  const platforms = ['ubuntu-24.04','macos-26','windows-2025'].map(os => 'platforms / Install on ' + os)
+  for (const job of ['build', 'github-release', ...platforms, ...hosts]) {
     assert.ok(jobs.some(j => j.name === job && j.conclusion === 'success'), 'missing successful job: ' + job)
   }
   return target

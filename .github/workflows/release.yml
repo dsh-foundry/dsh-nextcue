@@ -126,8 +126,17 @@ jobs:
       sha256: ${{ needs.build.outputs.sha256 }}
       source_sha: ${{ needs.plan.outputs.source }}
 
+  harness:
+    needs: [plan, build]
+    uses: ./.github/workflows/harness.yml
+    with:
+      artifact: ${{ needs.build.outputs.artifact }}
+      filename: ${{ needs.build.outputs.filename }}
+      sha256: ${{ needs.build.outputs.sha256 }}
+      source_sha: ${{ needs.plan.outputs.source }}
+
   github-release:
-    needs: [plan, build, platforms]
+    needs: [plan, build, platforms, harness]
     if: needs.plan.outputs.mode == 'beta' || needs.plan.outputs.mode == 'stable'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
