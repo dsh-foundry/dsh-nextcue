@@ -13,12 +13,16 @@ dsh-nextcue follows [Semantic Versioning](https://semver.org/) starting at `0.1.
 
 ## Version and permissions
 
-- Keep a stable base in `package.json`. If that version has already shipped, the workflow increments the patch number of the latest stable release. Set a higher base in a feature PR to start a new minor or major line. The runner injects the release version and channel (`next` or `latest`) before compilation. The archive version matches its tag without the `v`. Published versions are immutable. Beta and dry runs never publish to npm.
+- Keep a stable base in `package.json`. If that version has already shipped, the workflow increments the patch number of the latest stable release. Set a higher base in a feature PR to start a new minor or major line. The runner injects the release version and channel (`next` or `latest`) before compilation. Each new tag points to a single-parent commit on top of the verified source. The sole allowed change is the exact staged `package.json`. Its version matches the tag without `v` and the version inside the archive. This leaves both branches untouched by version bumps. Published versions are immutable. Beta and dry runs never publish to npm.
 - The GitHub App uses OIDC for short-lived tokens. Restrict trust to `.github/workflows/release.yml` on this repository’s protected `develop` branch for `push` and `workflow_dispatch`. Allow the app to create release tags while keeping updates and deletions blocked. Keep the sole tag rules for `preview` and `production` set to `v*.*.*-beta.*` and `v*.*.*` respectively.
 
 ### Harness and marketplace checks
 
-The release workflow installs the same checksum-verified archive in each required Harness runtime on Linux. Promotion rechecks the successful jobs on the accepted beta. After publishing a stable release, check the [community catalog entry](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/data/plugins/dsh-foundry__dsh-nextcue.yml). If it pins an older archive, update its tarball URL only after the new asset is available. Catalog links and npm versions can advance independently.
+The release workflow installs the same checksum-verified archive in each required Harness runtime on Linux. Promotion rechecks the successful jobs on the accepted beta. A stable release publishes the tested bytes under both `dsh-nextcue-<version>.tgz` and `dsh-nextcue.tgz`. Each has a matching `.sha256` file. Betas only publish the versioned pair and never change **Latest**.
+
+1. **Verify DSH Market downloads** checks the public **Latest** redirect, downloads the fixed-name package and checksum, and compares the tagged manifest with the release. If these checks fail, inspect the published assets and retry the verification job. Never replace immutable release files.
+2. For the first switch, use the `dsh-market-catalog-…` artifact when the job reports `pending`. Apply `market.patch` in [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin), or copy the supplied YAML into `data/plugins/`. Submit only [this entry](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/data/plugins/dsh-foundry__dsh-nextcue.yml) for review. If the status is `unverified`, recheck the upstream entry before changing it.
+3. Once merged, the catalog URL `https://github.com/dsh-foundry/dsh-nextcue/releases/latest/download/dsh-nextcue.tgz` follows future stable releases. The job reports `ready` when the entry matches. Catalog refreshes may lag. Verify the offered version in DSH Market after the switch. Profiles using the legacy unscoped package need a one-time migration as described in the README.
 
 ### npm setup
 
@@ -37,11 +41,15 @@ dsh-nextcue 从 `0.1.0` 开始遵循[语义化版本](https://semver.org/)。稳
 3. **一次授权。** 指定维护者打开 **Actions → Release → Run workflow**，选择 `develop`，将 `operation` 设为 `stable`，在 `beta_tag` 输入验收通过的完整标签（含 `v`），点击运行即授权正式发布。默认的 `dry-run` 仅打包验证。
 4. **自动发布正式版。** 发布机器人创建或复用 `develop` → `main` 的 PR，等待 **Verify plugin** 通过后合并指定提交。合并后的文件树须与验收版本一致。工作流从该 `main` 提交构建正式包，三平台与 Harness 矩阵再次验证通过后打标签并发布为 **Latest**。两分支文件相同时，无需另开 PR 将 `main` 同步回 `develop`。
 
-仓库中的 `package.json` 保留正式版基础号。基础号已发布时，默认在最新正式版上递增补丁号。要开启更高版本，可在功能 PR 中提前调整基础号。工作流仅在构建环境中注入对应版本和渠道，已发布版本不可覆盖。Beta 和演练不发布到 npm。
+仓库中的 `package.json` 保留正式版基础号。基础号已发布时，默认在最新正式版上递增补丁号。要开启更高版本，可在功能 PR 中提前调整基础号。工作流在构建时写入版本和渠道。新标签指向一个单独提交，其唯一父提交是验证过的源码提交，只允许将 `package.json` 替换为构建时使用的文件。标签去掉前缀 `v` 后必须与清单和安装包内的版本一致。两个分支都无需为改版本号增加提交。已发布版本不可覆盖。Beta 和演练不发布到 npm。
 
 ### 宿主和市场验证
 
-发布任务在 Linux 上用各版 Harness 安装通过摘要校验的同一份包。转正式版时再次核对 Beta 的各项验证结果。稳定版发布后检查[社区市场条目](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/data/plugins/dsh-foundry__dsh-nextcue.yml)。如果固定指向旧包，确认新资产可下载后再更新 tarball 链接。市场链接和 npm 版本分别生效。
+发布任务在 Linux 上用各版 Harness 安装通过摘要校验的同一份包。转正式版时再次核对 Beta 的各项验证结果。正式版把同一份已验证的安装包发布为 `dsh-nextcue-<版本号>.tgz` 和 `dsh-nextcue.tgz`，各配一份文件名对应的 `.sha256`。Beta 只发布带版本号的两个文件，保留当前 **Latest**。
+
+1. **Verify DSH Market downloads** 会检查 **Latest** 跳转，下载固定名称的安装包和校验文件，并比对标签上的清单。若失败，请检查已发布的附件并重试验证任务，已发布附件不可覆盖。
+2. 首次切换时，若检查结果为 `pending`，下载工作流生成的 `dsh-market-catalog-…` 附件。在 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 应用 `market.patch` 或将候选 YAML 放进 `data/plugins/`，仅提交 [NextCue 条目](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/data/plugins/dsh-foundry__dsh-nextcue.yml) 供社区审核。若为 `unverified`，先核对上游条目。
+3. 合并后，`https://github.com/dsh-foundry/dsh-nextcue/releases/latest/download/dsh-nextcue.tgz` 自动跟随后续正式版。目录中的链接一致时，检查结果为 `ready`。目录刷新可能有延迟，切换后需在 DSH Market 确认实际提供的版本。使用旧无作用域包的配置按 README 迁移一次。
 
 ### npm 配置
 

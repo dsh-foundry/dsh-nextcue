@@ -176,6 +176,32 @@ jobs:
           APP_TOKEN: ${{ steps.app.outputs.token }}
         run: node scripts/publish-github.mjs publish
 
+  market:
+    name: Verify DSH Market downloads
+    if: needs.plan.outputs.mode == 'stable'
+    needs: [plan, build, github-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/tags/${{ needs.plan.outputs.tag }}
+      - name: Check the public stable downloads, tagged manifest and catalog entry
+        env:
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          BUILD_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: node scripts/check-market-release.mjs
+      - name: Prepare the one-time catalog change when the entry is still pinned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-market-catalog-${{ needs.plan.outputs.tag }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/market/
+          if-no-files-found: ignore
+          retention-days: 14
+
   npm:
     if: >-
       github.event_name == 'workflow_dispatch' && needs.plan.outputs.mode == 'stable' &&

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { checkAssets } from './publish-github.mjs'
-import { manifest, verifyTarget } from './release-flow.mjs'
+import { manifest, verifyTag, verifyTarget } from './release-flow.mjs'
 import { githubApi } from './release-guards.mjs'
 import { inspectArchive, registryState, registryUrl, releasePlan } from './release.mjs'
 
@@ -37,9 +37,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const env = process.env
   const plan = npmPlan(env, JSON.parse(readFileSync('package.json', 'utf8')))
   verifyTarget(env, githubApi)
-  assert.equal(githubApi('git/ref/tags/' + plan.tag).object.sha, env.SOURCE_SHA)
+  verifyTag(env.SOURCE_SHA, plan.tag, githubApi)
   const dir = join(env.RUNNER_TEMP, 'release')
   const bytes = inspectArchive(plan, dir, env.BUILD_SHA256)
-  checkAssets(githubApi('releases/latest'), plan, dir)
+  checkAssets(githubApi('releases/latest'), plan, dir, env.BUILD_SHA256)
   console.log(await checkRegistry(plan, bytes, command === 'verify'))
 }
