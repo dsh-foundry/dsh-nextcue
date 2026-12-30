@@ -40,7 +40,7 @@ DeepSeek Harness 的 Web 和桌面端在 Windows、macOS 和 Linux 上使用同�
 
 **从旧版升级时**，DSH Market 按所选安装包判断兼容性。市场条目若仍指向旧包，旧包的限制依然生效。请选择清单中包含上述范围的版本。如果当前配置中已有旧包 `dsh-nextcue`，请备份配置并移除旧包，再添加 `@dsh-foundry/dsh-nextcue`，避免重复注册同一插件 ID。
 
-1. 打开 [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases)，选择标有 **Latest** 的稳定版或标有 **Pre-release** 的测试版，下载 `dsh-nextcue-<版本号>.tgz` 和对应的 `.sha256` 文件。
+1. 打开 [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases)，选择标有 **Latest** 的稳定版或标有 **Pre-release** 的测试版，下载 `dsh-nextcue-<版本号>.tgz` 和对应的 `.sha256` 文件。若正式版同时提供 `dsh-nextcue.tgz`，两份安装包内容相同。下载固定文件名的包时，请用 `dsh-nextcue.tgz.sha256` 校验。DSH Market 可通过固定文件名跟随最新正式版。
 2. 核对 SHA-256 摘要，将安装包解压到固定位置。在 Harness 中打开 **插件 → 添加插件**，选择解压后包含 `package.json` 的 `package` 目录，启用 dsh-nextcue。
 3. 选择会话模型，完成一轮对话，保持输入框为空。
 4. 点击 **dsh-nextcue**，用 <kbd>↑</kbd> 和 <kbd>↓</kbd> 选择建议，按 <kbd>Tab</kbd> 填入或按 <kbd>Esc</kbd> 关闭浮窗。

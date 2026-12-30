@@ -1,12 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { checkInitiator } from '../scripts/release-approval.mjs'
-import { candidate, intent, manifest, nextBeta, promote, reserveTag, verifyTarget } from '../scripts/release-flow.mjs'
-import { checkAssets, notes } from '../scripts/publish-github.mjs'
+import { candidate, intent, manifest, nextBeta, promote, reserveTag, verifyTag, verifyTarget } from '../scripts/release-flow.mjs'
+import { notes } from '../scripts/publish-github.mjs'
 import { harnessTargets } from '../scripts/versioning.mjs'
 import { releasePlan } from '../scripts/release.mjs'
 
@@ -21,7 +19,16 @@ const push = { GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/develop', GITH
 const manual = { ...push, GITHUB_EVENT_NAME: 'workflow_dispatch', OPERATION: 'stable', BETA_TAG: beta,
   GITHUB_ACTOR: actor.login, GITHUB_ACTOR_ID: '31', GITHUB_TRIGGERING_ACTOR: actor.login }
 const ref = sha => ({ object: { sha, type: 'commit' } })
-const betaRef = { ref: 'refs/tags/' + beta, ...ref(sha) }
+const betaCommit = 'd'.repeat(40), stableCommit = 'e'.repeat(40)
+const betaRef = { ref: 'refs/tags/' + beta, ...ref(betaCommit) }
+const tree = (tag, other = old) => {
+  const data = JSON.stringify(manifest(meta,tag), null, 2) + '\n'
+  const id = createHash('sha1').update('blob ' + Buffer.byteLength(data) + '\0' + data).digest('hex')
+  return { truncated:false, tree:[
+    { path:'package.json', type:'blob', mode:'100644',sha:id },
+    { path:'src',type:'tree',mode:'040000',sha:other },
+  ] }
+}
 const deployment_branch_policy = { custom_branch_policies: true, protected_branches: false }
 const rules = name => ({ total_count: 1, branch_policies: [{ type: 'tag', name }] })
 const source = 'git/ref/heads/develop', head = 'git/ref/heads/main', refs = 'git/matching-refs/tags/v'
@@ -37,7 +44,11 @@ const pull = { number: 11, state: 'open', head: { ref: 'develop', repo: { full_n
 function api(extra = {}) {
   const fixtures = {
     [source]: ref(sha), [head]: ref(old), [refs]: [betaRef],
-    ['git/ref/tags/' + beta]: ref(sha), ['releases/tags/' + beta]: release,
+    ['git/ref/tags/' + beta]: ref(betaCommit),
+    ['git/commits/' + betaCommit]: { parents:[{sha}], tree:{sha:betaCommit} },
+    ['git/commits/' + stableCommit]: { parents:[{sha:main}], tree:{sha:stableCommit} },
+    ['git/trees/' + sha]: tree('v'+base), ['git/trees/' + betaCommit]: tree(beta),
+    ['git/trees/' + stableCommit]: tree('v'+base), ['releases/tags/' + beta]: release,
     ['git/commits/' + sha]: { tree: { sha } },
     ['git/commits/' + main]: { parents:[{sha:old},{sha}], tree: { sha } },
     ['git/commits/' + old]: { parents:[] },
@@ -64,6 +75,10 @@ test('beta increments numerically, handles a released base and retries the same 
   assert.equal(nextBeta('0.1.0',tags,sha),'v0.1.1-beta.11')
   assert.equal(nextBeta('0.1.1',tags,old),'v0.1.1-beta.10')
   assert.equal(nextBeta('0.2.0',tags,sha),'v0.2.0-beta.1')
+  const snapshots = [{tag:beta,sha:betaCommit}]
+  assert.equal(nextBeta(base,snapshots,sha,api()),beta)
+  assert.equal(nextBeta(base,snapshots,old,api()),'v'+base+'-beta.2')
+  assert.equal(intent(push,api()).tag,beta)
   assert.throws(() => nextBeta('0.2.0-beta.1',tags,sha))
   assert.deepEqual(intent(push,api({[refs]:[]})), {tag:beta,mode:'beta'})
   assert.throws(() => intent({...push,GITHUB_REF:'refs/heads/main'},api()))
@@ -128,30 +143,68 @@ test('a stable request opens one PR, merges the exact head, then checks the resu
   assert.equal(calls.length,3)
 })
 
-test('tag creation is pinned, cannot overwrite and can resume a partial stable publish', () => {
+test('release snapshots change only the staged manifest and never move a branch or existing tag', () => {
   const env = {...push,RELEASE_TAG:beta,SOURCE_SHA:sha}
   const writes = []
-  reserveTag(env,api({[refs]:[]}),(...args)=>writes.push(args))
-  assert.deepEqual(writes,[['git/refs',{ref:'refs/tags/'+beta,sha}]])
-  reserveTag(env,api(),()=>assert.fail('must not replace a tag'))
+  const send = (path,data) => {
+    writes.push([path,data])
+    return {sha:betaCommit}
+  }
+  assert.equal(reserveTag(env,api({[refs]:[]}),send),betaCommit)
+  assert.deepEqual(writes,[
+    ['git/trees',{base_tree:sha,tree:[{path:'package.json',mode:'100644',type:'blob',
+      content:JSON.stringify(manifest(meta,beta),null,2)+'\n'}]}],
+    ['git/commits',{message:'Release '+beta,tree:betaCommit,parents:[sha]}],
+    ['git/refs',{ref:'refs/tags/'+beta,sha:betaCommit}],
+  ])
+  assert.equal(reserveTag(env,api(),()=>assert.fail('must not replace a tag')),betaCommit)
   assert.throws(()=>reserveTag(env,api({['git/ref/tags/'+beta]:ref(old)})))
-  const tag = 'v'+base
-  reserveTag({...manual,RELEASE_TAG:tag,SOURCE_SHA:main},api({
-    [refs]:[betaRef,{ref:'refs/tags/'+tag,...ref(main)}],[head]:ref(main),['git/ref/tags/'+tag]:ref(main),
-  }),()=>assert.fail('must not replace an existing stable release'))
 })
 
-test('release notes identify the tested artifact and both published files must match', t => {
-  const dir=mkdtempSync(join(tmpdir(),'dsh-nextcue-assets-'))
-  t.after(()=>rmSync(dir,{recursive:true,force:true}))
-  const plan=releasePlan(manifest(meta,beta))
+test('stable can resume on its own versioned tag, including a release with an unchanged manifest', () => {
+  const tag = 'v'+base
+  const env = {...manual,RELEASE_TAG:tag,SOURCE_SHA:main}
+  const fixtures = {
+    [head]:ref(main),['git/ref/tags/'+tag]:ref(stableCommit),
+    [refs]:[betaRef,{ref:'refs/tags/'+tag,...ref(stableCommit)}],
+  }
+  assert.equal(reserveTag(env,api(fixtures),()=>assert.fail('existing stable release')),stableCommit)
+  const calls = []
+  assert.equal(reserveTag(env,api({...fixtures,[refs]:[betaRef]}),(path,data)=>{
+    calls.push([path,data])
+    return {sha:stableCommit}
+  }),stableCommit)
+  assert.deepEqual(calls[1][1].parents,[main])
+  assert.equal(JSON.parse(calls[0][1].tree[0].content).publishConfig.tag,'latest')
+  assert.throws(()=>candidate(sha,beta,api({...fixtures,[head]:ref(old)})))
+  assert.throws(()=>candidate(sha,beta,api({...fixtures,['git/trees/'+stableCommit]:tree(beta)})))
+})
+
+test('tags with an unverified parent, altered manifest, changed code or incomplete tree cannot be promoted', () => {
+  const commit = 'git/commits/'+betaCommit
+  const root = 'git/trees/'+betaCommit
+  const tag = 'git/ref/tags/'+beta
+  const altered = tree(beta)
+  altered.tree[0].mode='100755'
+  const extra = tree(beta)
+  extra.tree.push({path:'file',type:'blob',mode:'100644',sha})
+  for (const change of [
+    {[tag]:{object:{type:'tag',sha:betaCommit}}},
+    {[commit]:{parents:[{sha:old}]}}, {[commit]:{parents:[{sha},{sha:old}]}},
+    {[root]:tree('v'+base)}, {[root]:tree(beta,main)}, {[root]:altered}, {[root]:extra},
+    {[root]:{...tree(beta),truncated:true}}, {[root]:{truncated:false,tree:[]}},
+  ]) {
+    assert.throws(()=>verifyTag(sha,beta,api(change)))
+    assert.throws(()=>candidate(sha,beta,api(change)))
+  }
+  const writes=[]
+  assert.throws(()=>reserveTag({...push,RELEASE_TAG:beta,SOURCE_SHA:sha},
+    api({[refs]:[],[root]:extra}),path=>{writes.push(path);return {sha:betaCommit}}),/unexpected release tree/)
+  assert.deepEqual(writes,['git/trees','git/commits'])
+})
+
+test('release notes identify the tested artifact and source run', () => {
   const hash=data=>createHash('sha256').update(data).digest('hex')
-  const assets=[asset,asset+'.sha256'].map(name=>{
-    writeFileSync(join(dir,name),name)
-    return {name,state:'uploaded',digest:'sha256:'+hash(name)}
-  })
-  checkAssets({...release,assets},plan,dir)
-  assert.throws(()=>checkAssets({...release,assets:assets.slice(0,1)},plan,dir))
   const body=notes({RELEASE_TAG:beta,FILE:asset,BUILD_SHA256:hash(asset),GITHUB_RUN_ID:'42',SOURCE_SHA:sha},
     meta,'## '+base+'\n- Changes\n## 0.0.1\n- Previous',[])
   assert.ok(body.includes(asset) && body.includes('Changes') && !body.includes('Previous'))

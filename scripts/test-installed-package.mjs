@@ -34,6 +34,7 @@ try {
   // These suites compile source, read repository-only assets or repack files.
   // CI already runs them on the build machine before uploading the archive.
   const buildOnly = new Set([
+    'market-release.test.mjs', 'publish-github.test.mjs',
     'feedback.test.mjs', 'harness-install.test.mjs', 'harness-compat.test.mjs', 'locale.test.mjs', 'market.test.mjs', 'publish-npm.test.mjs',
     'release.test.mjs', 'release-flow.test.mjs', 'retry-runner.test.mjs', 'trace-markdown.test.mjs', 'verify-package.test.mjs',
   ])

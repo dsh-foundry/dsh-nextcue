@@ -40,7 +40,7 @@ Windows, macOS and Linux use the same package for DeepSeek Harness Web and Deskt
 
 **Upgrading from an earlier release?** DSH Market checks the selected release. A listing pinned to an older archive retains its original constraint. Use a release whose manifest lists the range above. If the same profile still has the unscoped `dsh-nextcue` package, back up the profile and remove that package before adding `@dsh-foundry/dsh-nextcue`. Both register the same plugin ID.
 
-1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file.
+1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file. When a stable release also lists `dsh-nextcue.tgz`, it is the same package. Use `dsh-nextcue.tgz.sha256` to verify that filename. DSH Market can follow the latest stable release through this fixed filename.
 2. Verify the SHA-256 digest, then extract the archive to a permanent location. In Harness, open **Plugins → Add plugin**, select the extracted `package` folder containing `package.json` and enable dsh-nextcue.
 3. Choose a session model, finish a chat turn and leave the composer empty.
 4. Click **dsh-nextcue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
