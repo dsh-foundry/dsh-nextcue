@@ -14,6 +14,8 @@ import { clearAllManual, resetRecordState } from './ledger.js'
 import { clearModelCue, modelCues, modelRpc, setModelRpc, type SuggestionRpc } from './model-state.js'
 
 type Dispose = () => void
+type RemoteKey = 'remote:nextCueSuggestions' | 'remote.nextCueSuggestions'
+type RemoteWatcher = Dispose | { dispose(): void } | undefined
 
 interface SlotProps {
   'conversation.input.overlay': ComposerProps
@@ -34,7 +36,8 @@ type Slot<K extends keyof SlotProps> = {
 type ClientContext = TraceContext & {
   locale: { register(name: string, locales: typeof dictionaries): Dispose }
   remote: { $mount(descriptor: typeof contribution): Promise<unknown> }
-  inject(names: ['remote.nextCueSuggestions'], bind: (scope: { remote: { nextCueSuggestions?: SuggestionRpc } }) => Dispose): Dispose
+  get?(name: RemoteKey): unknown
+  inject(names: [RemoteKey], bind: (scope: { remote: { nextCueSuggestions?: SuggestionRpc } }) => Dispose): RemoteWatcher
   effect(setup: () => Dispose, name: string): void
   slots: {
     inject(name: keyof SlotProps, register: () => Dispose): void
@@ -102,9 +105,18 @@ const contribution = {
   })),
 }
 
+// $mount has installed the namespace by the time it resolves. Probe only then:
+// newer Cordis normalizes both spellings, so two watchers would bind twice.
+function remoteKey(ctx: ClientContext): RemoteKey {
+  try {
+    if (ctx.get?.('remote:nextCueSuggestions')) return 'remote:nextCueSuggestions'
+  } catch { /* Older contexts may reject unknown service keys. */ }
+  return 'remote.nextCueSuggestions'
+}
+
 function mountRemote(ctx: ClientContext): Dispose {
   let disposed = false
-  let injectDispose: Dispose | undefined
+  let watcher: RemoteWatcher
   const disconnect = () => {
     clearPrompts()
     for (const id of modelCues.keys()) clearModelCue(id)
@@ -115,7 +127,8 @@ function mountRemote(ctx: ClientContext): Dispose {
     try {
       await ctx.remote.$mount(contribution)
       if (disposed) return
-      injectDispose = ctx.inject(['remote.nextCueSuggestions'], scope => {
+      watcher = ctx.inject([remoteKey(ctx)], scope => {
+        if (disposed) return () => {}
         const rpc = scope.remote.nextCueSuggestions ?? null
         if (rpc !== modelRpc && modelRpc !== null) disconnect()
         setModelRpc(rpc)
@@ -131,7 +144,8 @@ function mountRemote(ctx: ClientContext): Dispose {
     disposed = true
     clearExamples()
     disconnect()
-    if (typeof injectDispose === 'function') injectDispose()
+    if (typeof watcher === 'function') watcher()
+    else watcher?.dispose()
   }
 }
 

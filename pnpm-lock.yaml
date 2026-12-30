@@ -23,6 +23,9 @@ importers:
       react-dom:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)
+      semver:
+        specifier: 7.8.6
+        version: 7.8.6
       tsdown:
         specifier: 0.22.2
         version: 0.22.2(typescript@6.0.3)

@@ -9,11 +9,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
-import { releaseChannel } from './versioning.mjs'
+import { releaseChannel, packageName } from './versioning.mjs'
+import { checkHarnessRange, updateCompatibility } from './harness-compat.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const pluginId = 'dsh-nextcue'
-export const packageName = '@dsh-foundry/dsh-nextcue'
+export { packageName }
 const repository = 'https://github.com/dsh-foundry/dsh-nextcue'
 const hostFiles = [
   'candidates', 'closure', 'decision', 'decision-trace', 'engine', 'execution', 'harness', 'history',
@@ -41,7 +42,7 @@ export function checkMetadata(dir) {
   assert.equal(meta.private, undefined, 'remove the private flag from the distribution package')
   const tag = releaseChannel(meta.version)
   assert.deepEqual(meta.publishConfig, { access: 'public', tag }, 'unexpected npm publication settings')
-  assert.equal(meta.engines?.dsh, '0.3.0-rc.5', 'unverified Harness version')
+  checkHarnessRange(meta.engines?.dsh)
   assert.equal(meta.author, 'ai-zen-future', 'unexpected package author')
   assert.deepEqual(meta.repository, { type: 'git', url: 'git+' + repository + '.git' }, 'invalid package repository')
   assert.equal(meta.homepage, repository, 'invalid package homepage')
@@ -77,6 +78,7 @@ export function checkMetadata(dir) {
     assert.ok(locale.description?.trim(), 'missing ' + lang + ' description')
     assert.equal(locale.detail, path, 'invalid detail path for ' + lang)
     const doc = read(dir, path)
+    assert.ok(doc === updateCompatibility(doc, lang, meta.engines.dsh), 'stale Harness compatibility in ' + path + ', run npm run docs:harness')
     assert.match(doc, lang === 'zh' ? /^## 快速开始$/mu : /^## Quick start$/mu)
     assert.ok(doc.includes('Tab') && doc.includes('Esc'), 'incomplete ' + lang + ' detail')
   }
@@ -175,7 +177,9 @@ function pack(source, temp, version, dryRun = false) {
     'pack', ...(dryRun ? ['--dry-run'] : []), '--ignore-scripts', '--offline', '--json', '--no-update-notifier',
     '--cache', join(destination, 'cache'), '--pack-destination', destination,
   ], { cwd:source, encoding:'utf8', timeout:30000, stdio:['ignore', 'pipe', 'pipe'] })
-  const output = JSON.parse(stdout)
+  // npm 11 emits an array. npm 12 keys each result by package name.
+  const result = JSON.parse(stdout)
+  const output = Array.isArray(result) ? result : Object.values(result)
   assert.equal(output.length, 1, 'expected one package')
   const [bundle] = output
   assert.equal(bundle.name, packageName)

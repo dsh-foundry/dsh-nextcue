@@ -18,7 +18,7 @@ export function notes(env, meta, changes, prs) {
   const items = prs.filter(pr => pr.merged_at && pr.base.ref === 'develop').map(pr =>
     '- ' + pr.title.replace(/[\r\n]/gu, ' ') + ' ([#' + pr.number + '](' + url + '/pull/' + pr.number + ') by @' + pr.user.login + ')')
   return [
-    'dsh-nextcue ' + version + ' for DeepSeek Harness ' + meta.engines.dsh,
+    'dsh-nextcue ' + version + ' for DeepSeek Harness `' + meta.engines.dsh + '`',
     section?.slice(section.indexOf('\n')).trim(),
     items.length ? '### Merged changes\n\n' + items.join('\n') : '',
     '### Installation\n\nDownload **' + env.FILE + '** and its **.sha256** file. Verify the checksum and install the archive in the DeepSeek Harness plugin manager.',

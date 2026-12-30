@@ -32,7 +32,13 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 
 ## 快速开始
 
-dsh-nextcue 适配 DeepSeek Harness `0.3.0-rc.5`。Windows、macOS 和 Linux 使用同一个安装包。
+<!-- harness:start -->
+**DeepSeek Harness** `>=0.3.0-rc.5`，含 RC 和 Alpha 预发布版。固定测试版本为 `0.3.0-rc.5`、`0.4.0-rc.2`、`0.4.1-alpha.1`。新版本每日自动检测，实际结果见[兼容性测试](https://github.com/dsh-foundry/dsh-nextcue/actions/workflows/harness.yml)。
+<!-- harness:end -->
+
+DeepSeek Harness 的 Web 和桌面端在 Windows、macOS 和 Linux 上使用同一个安装包。
+
+**从旧版升级时**，DSH Market 按所选安装包判断兼容性。市场条目若仍指向旧包，旧包的限制依然生效。请选择清单中包含上述范围的版本。如果当前配置中已有旧包 `dsh-nextcue`，请备份配置并移除旧包，再添加 `@dsh-foundry/dsh-nextcue`，避免重复注册同一插件 ID。
 
 1. 打开 [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases)，选择标有 **Latest** 的稳定版或标有 **Pre-release** 的测试版，下载 `dsh-nextcue-<版本号>.tgz` 和对应的 `.sha256` 文件。
 2. 核对 SHA-256 摘要，将安装包解压到固定位置。在 Harness 中打开 **插件 → 添加插件**，选择解压后包含 `package.json` 的 `package` 目录，启用 dsh-nextcue。

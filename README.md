@@ -32,7 +32,13 @@ In the first turn, the model ranked checking the suspected cause highest. When t
 
 ## Quick start
 
-dsh-nextcue targets DeepSeek Harness `0.3.0-rc.5`. Windows, macOS and Linux use the same package.
+<!-- harness:start -->
+**DeepSeek Harness** `>=0.3.0-rc.5`, including RC and alpha builds. The test matrix covers `0.3.0-rc.5`, `0.4.0-rc.2`, `0.4.1-alpha.1`. New releases are checked daily. See [compatibility runs](https://github.com/dsh-foundry/dsh-nextcue/actions/workflows/harness.yml) for results.
+<!-- harness:end -->
+
+Windows, macOS and Linux use the same package for DeepSeek Harness Web and Desktop.
+
+**Upgrading from an earlier release?** DSH Market checks the selected release. A listing pinned to an older archive retains its original constraint. Use a release whose manifest lists the range above. If the same profile still has the unscoped `dsh-nextcue` package, back up the profile and remove that package before adding `@dsh-foundry/dsh-nextcue`. Both register the same plugin ID.
 
 1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file.
 2. Verify the SHA-256 digest, then extract the archive to a permanent location. In Harness, open **Plugins → Add plugin**, select the extracted `package` folder containing `package.json` and enable dsh-nextcue.

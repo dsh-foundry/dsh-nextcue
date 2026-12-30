@@ -103,6 +103,15 @@ jobs:
       filename: ${{ needs.verify.outputs.filename }}
       sha256: ${{ needs.verify.outputs.sha256 }}
 
+  harness:
+    needs: verify
+    if: github.base_ref == 'develop' && needs.verify.outputs.sha256 != ''
+    uses: ./.github/workflows/harness.yml
+    with:
+      artifact: ${{ needs.verify.outputs.artifact }}
+      filename: ${{ needs.verify.outputs.filename }}
+      sha256: ${{ needs.verify.outputs.sha256 }}
+
   retry:
     if: >-
       github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' &&
