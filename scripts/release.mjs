@@ -6,22 +6,23 @@ import { createHash } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { verifyPackage } from './verify-package.mjs'
-import { isEarlier, releaseChannel } from './versioning.mjs'
+import { isEarlier, releaseChannel, packageName } from './versioning.mjs'
 
 const repository = 'git+https://github.com/dsh-foundry/dsh-nextcue.git'
 const digest = (bytes, algorithm = 'sha256', encoding = 'hex') => createHash(algorithm).update(bytes).digest(encoding)
 const metadata = () => JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 
+export const registryUrl = name => 'https://registry.npmjs.org/' + name.replace('/', '%2f')
+
 export function releasePlan(meta, tag = 'v' + meta.version) {
   const { name, version } = meta
-  assert.equal(name, 'dsh-nextcue', 'unexpected npm package')
+  assert.equal(name, packageName, 'unexpected npm package')
   assert.equal(meta.repository?.url, repository, 'repository mismatch')
   const channel = releaseChannel(version)
   assert.equal(tag, 'v' + version, 'release tag must match package.json')
   assert.ok(!meta.private, 'package is private')
   assert.deepEqual(meta.publishConfig, { access: 'public', tag: channel }, 'unexpected npm publish settings')
-  return { name, version, tag, channel, filename: name + '-' + version + '.tgz' }
+  return { name, version, tag, channel, filename: 'dsh-nextcue-' + version + '.tgz' }
 }
 
 export function inspectArchive({ filename }, dir, sha256) {
@@ -35,6 +36,8 @@ export function inspectArchive({ filename }, dir, sha256) {
 
 export async function prepareRelease(tag, output, { singlePack = false } = {}) {
   const plan = releasePlan(metadata(), tag)
+  // Promotion and publication run without project dependencies.
+  const { verifyPackage } = await import('./verify-package.mjs')
   const report = await verifyPackage({ output, singlePack })
   assert.ok(report.ok && report.entriesLoaded && (singlePack || report.reproducible), 'archive verification failed')
   assert.equal(report.name, plan.name)
@@ -74,7 +77,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const bytes = inspectArchive(plan, dir, option)
     if (command === 'registry') {
       assert.equal(process.env.NEXTCUE_NPM_PACKAGE, plan.name, 'npm target must be explicitly enabled')
-      const response = await fetch('https://registry.npmjs.org/' + plan.name, {
+      const response = await fetch(registryUrl(plan.name), {
         redirect: 'error', signal: AbortSignal.timeout(15000),
       })
       assert.ok(response.ok, 'cannot verify the npm package and repository')

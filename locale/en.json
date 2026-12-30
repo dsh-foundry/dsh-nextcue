@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-nextcue",
-    "description": "Ask the current session model for a next step with dsh-nextcue or enable automatic suggestions. Tab fills the draft, Esc dismisses it, and dsh-nextcue never sends for you.",
+    "description": "Use the current session model to draft follow-ups and compare scores and sources. Track latency, token usage and adoption. Request drafts manually or enable automatic suggestions. Tab inserts a draft, Esc dismisses it, and you decide when to send.",
     "detail": "README.md"
   }
 }

@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } fr
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inspectArchive, releasePlan } from './release.mjs'
-import { checkMetadata, smoke } from './verify-package.mjs'
+import { checkMetadata, packageName, smoke } from './verify-package.mjs'
 
 const [archive, sha256] = process.argv.slice(2)
 assert.ok(process.argv.length === 4 && archive && /^[a-f0-9]{64}$/u.test(sha256),
@@ -26,7 +26,7 @@ try {
   // other caller-controlled arguments are interpolated into the command.
   execSync('npm install --offline --ignore-scripts --no-audit --no-fund --no-save --no-package-lock --cache ./cache ./verified.tgz',
     { cwd: temp, stdio: 'inherit' })
-  const installed = join(temp, 'node_modules', 'dsh-nextcue')
+  const installed = join(temp, 'node_modules', packageName)
   const plan = releasePlan(checkMetadata(installed))
   assert.equal(filename, plan.filename, 'archive filename must match the installed version')
   await smoke(installed)
@@ -34,7 +34,8 @@ try {
   // These suites compile source, read repository-only assets or repack files.
   // CI already runs them on the build machine before uploading the archive.
   const buildOnly = new Set([
-    'feedback.test.mjs', 'harness-install.test.mjs', 'locale.test.mjs', 'market.test.mjs',
+    'market-release.test.mjs', 'publish-github.test.mjs',
+    'feedback.test.mjs', 'harness-install.test.mjs', 'harness-compat.test.mjs', 'locale.test.mjs', 'market.test.mjs', 'publish-npm.test.mjs',
     'release.test.mjs', 'release-flow.test.mjs', 'retry-runner.test.mjs', 'trace-markdown.test.mjs', 'verify-package.test.mjs',
   ])
   for (const dir of ['test', 'scripts/fixtures']) {

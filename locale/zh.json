@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-nextcue",
-    "description": "由当前会话模型生成下一步建议。点 dsh-nextcue 手动请求，也可开启自动提示。Tab 填入草稿，Esc 忽略，dsh-nextcue 不会替你发送。",
+    "description": "用当前会话模型生成多条下一句建议，可对比评分、追溯依据，查看耗时、Token 消耗和采纳情况。默认手动触发，也可开启自动提示。按 Tab 填入草稿，按 Esc 关闭，发送由你决定。",
     "detail": "README.zh-CN.md"
   }
 }

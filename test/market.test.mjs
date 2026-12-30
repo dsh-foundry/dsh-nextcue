@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs'
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
 const meta = JSON.parse(read('package.json'))
 
-test('both READMEs use the packaged logo and the same eight Issue attachments', () => {
-  assert.equal(verifyMedia().size, 8)
+test('both READMEs use the packaged logo and the same nine GitHub attachments', () => {
+  assert.equal(verifyMedia().size, 9)
   assert.equal(meta.icon, 'assets/icon.svg')
   assert.ok(meta.files.includes(meta.icon))
 })
@@ -19,7 +19,7 @@ const doc = [
   '',
   urls[0],
   '',
-  ...urls.slice(1, 8).map(url => '![Screenshot](' + url + ')'),
+  ...urls.slice(1, 9).map(url => '![Screenshot](' + url + ')'),
   '[Details](#observability) · [Contributing](CONTRIBUTING.md) · [GitHub](https://github.com/)',
 ].join('\n')
 
@@ -29,13 +29,13 @@ test('each screenshot and the architecture diagram appear once as embedded image
   const link = '[Details](' + urls[1] + ')'
   for (const edited of [doc.replace(image, link), doc + '\n' + link, doc + '\n' + image,
     doc.replace(urls[2], urls[1]), doc.replace(image, '')]) {
-    assert.throws(() => checkMediaLinks(edited, edited, gallery), /attachment|seven Markdown images/)
+    assert.throws(() => checkMediaLinks(edited, edited, gallery), /attachment|eight Markdown images/)
   }
 })
 
 test('media checks reject stale links, signed redirects and mismatched translations', () => {
   const gallery = urls.slice(1, 5)
-  assert.equal(checkMediaLinks(doc, doc, gallery).size, 8)
+  assert.equal(checkMediaLinks(doc, doc, gallery).size, 9)
   for (const invalid of [
     'https://example.invalid/demo.webp',
     'https://private-user-images.githubusercontent.com/demo?jwt=example',
@@ -65,17 +65,19 @@ test('market screenshots must be distinct README attachments and exclude the dem
   }
 })
 
-test('market details, README headings and UI labels use the package name in both languages', () => {
+test('market details, README headings and UI labels use the stable plugin ID in both languages', () => {
+  const pluginId = 'dsh-nextcue'
+  assert.equal(meta.name, '@dsh-foundry/' + pluginId)
   for (const [lang, file] of [['en', 'README.md'], ['zh', 'README.zh-CN.md']]) {
     const { meta: locale } = JSON.parse(read('locale/' + lang + '.json'))
     assert.equal(locale.detail, file)
     assert.ok(meta.files.includes(file))
-    assert.equal(locale.title, meta.name)
+    assert.equal(locale.title, pluginId)
     assert.ok(locale.description.trim())
-    assert.ok(read(file).split('\n')[0].endsWith(' ' + meta.name + '</h1>'))
+    assert.ok(read(file).split('\n')[0].endsWith(' ' + pluginId + '</h1>'))
     for (const [catalog, key] of [['composer', 'trigger.name'], ['settings', 'settings.label']]) {
       const messages = JSON.parse(read('locale/' + lang + '/' + catalog + '.json'))
-      assert.equal(messages[key], meta.name)
+      assert.equal(messages[key], pluginId)
     }
   }
 })

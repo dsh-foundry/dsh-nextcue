@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Your next message in DeepSeek Harness, one Tab away.</strong><br />
-  Next-message suggestions that adapt to your intent, show their sources, and follow your rules.
+  Choose from drafts based on your conversation and task progress. Set your own rules, compare scores and sources, and track latency, token usage and adoption.
 </p>
 
 <p align="center">
@@ -23,13 +23,24 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 1. **Flexible prediction strategies** — dsh-nextcue uses the conversation and task progress to choose among [six directions](#six-prediction-directions) (Continue, Clarify, Explore, Apply, Verify and Refine). It can suggest the next unfinished step, resume a plan after a side question or adapt when requirements change.
 2. **End-to-end observability** — [Trace a prediction](#observability) to its sources, compare candidate scores and see why a draft was blocked. Track latency, token usage and how often you insert, edit or send a suggestion.
 3. **Personalized suggestions** — Turn automatic suggestions on or off, set a daily token budget for them and write custom rules to fit your workflow. We plan to add more controls over time.
-4. **Timely prompts** — Our goal is to go beyond drafting your next message and offer timely prompts when a decision or a check needs your attention.
+
+### How did NextCue choose that suggestion?
+
+![Four views show candidate scores, sources and validation, request timing and tokens, and how often drafts were shown, inserted, edited and sent.](https://github.com/user-attachments/assets/c854ac19-ce43-4553-9bbe-b56bd3432078)
+
+In the first turn, the model ranked checking the suspected cause highest. When the user asked to stay on the current step, the next draft asked for a single measurement. That request used 501 of the session’s 1,121 tokens. Both turns showed suggestions. Neither draft was inserted.
 
 ## Quick start
 
-dsh-nextcue targets DeepSeek Harness `0.3.0-rc.5`. Windows, macOS and Linux use the same package.
+<!-- harness:start -->
+**DeepSeek Harness** `>=0.3.0-rc.5`, including RC and alpha builds. The test matrix covers `0.3.0-rc.5`, `0.4.0-rc.2`, `0.4.1-alpha.1`. New releases are checked daily. See [compatibility runs](https://github.com/dsh-foundry/dsh-nextcue/actions/workflows/harness.yml) for results.
+<!-- harness:end -->
 
-1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file.
+Windows, macOS and Linux use the same package for DeepSeek Harness Web and Desktop.
+
+**Upgrading from an earlier release?** DSH Market checks the selected release. A listing pinned to an older archive retains its original constraint. Use a release whose manifest lists the range above. If the same profile still has the unscoped `dsh-nextcue` package, back up the profile and remove that package before adding `@dsh-foundry/dsh-nextcue`. Both register the same plugin ID.
+
+1. Open [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases). Choose **Latest** for a stable release or **Pre-release** for a beta. Download `dsh-nextcue-<version>.tgz` and its `.sha256` file. When a stable release also lists `dsh-nextcue.tgz`, it is the same package. Use `dsh-nextcue.tgz.sha256` to verify that filename. DSH Market can follow the latest stable release through this fixed filename.
 2. Verify the SHA-256 digest, then extract the archive to a permanent location. In Harness, open **Plugins → Add plugin**, select the extracted `package` folder containing `package.json` and enable dsh-nextcue.
 3. Choose a session model, finish a chat turn and leave the composer empty.
 4. Click **dsh-nextcue**. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a draft. Press <kbd>Tab</kbd> to insert it or <kbd>Esc</kbd> to close the picker.
@@ -125,6 +136,10 @@ DeepSeek Harness supplies the conversation, task progress, tool results and curr
 - **Local history.** **Keep trace history** is off by default. While it is off, dsh-nextcue keeps new trace text in the current window for up to 15 minutes. Local usage statistics are separate.
 - **Optional archiving.** To keep traces, turn on **Settings → dsh-nextcue → General → Keep trace history**. dsh-nextcue stores prompts, raw replies and drafts, including blocked drafts, on this device until you clear them. They may contain conversations or code. dsh-nextcue adds no encryption.
 - **Existing records.** Turning archiving off stops new saves and leaves existing traces intact. To delete all dsh-nextcue records for the current session, open the sidebar gear and choose **Clear session records**. Your conversation stays intact.
+
+## Roadmap
+
+We plan to add prompts when a task needs your decision or a result needs checking.
 
 ## Contributing
 

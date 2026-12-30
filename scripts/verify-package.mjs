@@ -9,10 +9,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
-import { releaseChannel } from './versioning.mjs'
+import { releaseChannel, packageName } from './versioning.mjs'
+import { checkHarnessRange, updateCompatibility } from './harness-compat.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const packageName = 'dsh-nextcue'
+const pluginId = 'dsh-nextcue'
+export { packageName }
 const repository = 'https://github.com/dsh-foundry/dsh-nextcue'
 const hostFiles = [
   'candidates', 'closure', 'decision', 'decision-trace', 'engine', 'execution', 'harness', 'history',
@@ -40,7 +42,7 @@ export function checkMetadata(dir) {
   assert.equal(meta.private, undefined, 'remove the private flag from the distribution package')
   const tag = releaseChannel(meta.version)
   assert.deepEqual(meta.publishConfig, { access: 'public', tag }, 'unexpected npm publication settings')
-  assert.equal(meta.engines?.dsh, '0.3.0-rc.5', 'unverified Harness version')
+  checkHarnessRange(meta.engines?.dsh)
   assert.equal(meta.author, 'ai-zen-future', 'unexpected package author')
   assert.deepEqual(meta.repository, { type: 'git', url: 'git+' + repository + '.git' }, 'invalid package repository')
   assert.equal(meta.homepage, repository, 'invalid package homepage')
@@ -67,15 +69,16 @@ export function checkMetadata(dir) {
     'prepack', 'postpack', 'prepublish', 'prepublishOnly', 'publish', 'postpublish']) {
     assert.equal(meta.scripts?.[hook], undefined, 'unexpected lifecycle hook: ' + hook)
   }
-  assert.match(read(dir, 'cordis.patch.yml'), /^-\s+insert:\s+-\s+id:\s+dsh-nextcue\s+name:\s+dsh-nextcue\s*$/u,
+  assert.match(read(dir, 'cordis.patch.yml'), /^-\s+insert:\s+-\s+id:\s+dsh-nextcue\s+name:\s+"@dsh-foundry\/dsh-nextcue"\s*$/u,
     'invalid Cordis package identity')
   assert.match(read(dir, iconPath), /^<svg\b/u)
   for (const [lang, path] of Object.entries(detail)) {
     const { meta: locale } = JSON.parse(read(dir, 'locale/' + lang + '.json'))
-    assert.equal(locale.title, meta.name, 'invalid display name for ' + lang)
+    assert.equal(locale.title, pluginId, 'invalid display name for ' + lang)
     assert.ok(locale.description?.trim(), 'missing ' + lang + ' description')
     assert.equal(locale.detail, path, 'invalid detail path for ' + lang)
     const doc = read(dir, path)
+    assert.ok(doc === updateCompatibility(doc, lang, meta.engines.dsh), 'stale Harness compatibility in ' + path + ', run npm run docs:harness')
     assert.match(doc, lang === 'zh' ? /^## 快速开始$/mu : /^## Quick start$/mu)
     assert.ok(doc.includes('Tab') && doc.includes('Esc'), 'incomplete ' + lang + ' detail')
   }
@@ -114,7 +117,7 @@ function checkContents(dir) {
 // detects omitted local modules and a broken browser loader registration.
 export async function smoke(dir) {
   const host = await import(pathToFileURL(join(dir, 'lib/host/index.js')))
-  assert.equal(host.name, packageName, 'host package identity mismatch')
+  assert.equal(host.name, pluginId, 'host package identity mismatch')
   const services = new Map()
   let projection
   await host.apply({
@@ -131,7 +134,7 @@ export async function smoke(dir) {
   const window = { __ModuleLoader__: { load: entry => registrations.push(entry) } }
   vm.runInNewContext(read(dir, 'lib/client/index.js'), { window }, { timeout: 2000 })
   assert.equal(registrations.length, 1, 'invalid client loader registration')
-  assert.equal(registrations[0].id, host.name)
+  assert.equal(registrations[0].id, packageName, 'client loader must register the full npm package name')
   const client = registrations[0].factory(name => {
     assert.equal(name, 'react')
     return {}
@@ -174,19 +177,22 @@ function pack(source, temp, version, dryRun = false) {
     'pack', ...(dryRun ? ['--dry-run'] : []), '--ignore-scripts', '--offline', '--json', '--no-update-notifier',
     '--cache', join(destination, 'cache'), '--pack-destination', destination,
   ], { cwd:source, encoding:'utf8', timeout:30000, stdio:['ignore', 'pipe', 'pipe'] })
-  const output = JSON.parse(stdout)
+  // npm 11 emits an array. npm 12 keys each result by package name.
+  const result = JSON.parse(stdout)
+  const output = Array.isArray(result) ? result : Object.values(result)
   assert.equal(output.length, 1, 'expected one package')
   const [bundle] = output
   assert.equal(bundle.name, packageName)
   assert.equal(bundle.version, version)
-  assert.equal(bundle.filename, packageName + '-' + version + '.tgz')
+  assert.equal(bundle.filename, 'dsh-foundry-dsh-nextcue-' + version + '.tgz')
   checkMembers(bundle.files.map(file => file.path))
   if (dryRun) return
   const archive = join(destination, bundle.filename)
   const bytes = readFileSync(archive)
   assert.equal(bytes.length, bundle.size)
   assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), bundle.integrity)
-  return { archive, filename:bundle.filename, sha256:digest(bytes), size:bytes.length }
+  // Preserve existing GitHub asset URLs independently of npm pack naming.
+  return { archive, filename:pluginId + '-' + version + '.tgz', sha256:digest(bytes), size:bytes.length }
 }
 
 export async function verifyPackage({ source=root, output, singlePack=false } = {}) {

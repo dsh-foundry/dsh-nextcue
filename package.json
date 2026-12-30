@@ -1,5 +1,5 @@
 {
-  "name": "dsh-nextcue",
+  "name": "@dsh-foundry/dsh-nextcue",
   "version": "0.1.1",
   "license": "MIT",
   "author": "ai-zen-future",
@@ -16,10 +16,10 @@
     "tag": "latest"
   },
   "engines": {
-    "dsh": "0.3.0-rc.5"
+    "dsh": ">=0.3.0-rc.5"
   },
   "type": "module",
-  "description": "dsh-nextcue drafts your next message in DeepSeek Harness using the current session model. Press Tab to insert and edit it before sending.",
+  "description": "Draft follow-up messages in DeepSeek Harness based on your conversation and task progress. Compare scores, trace sources and track latency, token usage and adoption.",
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",
@@ -28,7 +28,10 @@
     "prompt-suggestion",
     "dsh",
     "nextcue",
-    "composer"
+    "composer",
+    "next-message",
+    "context-aware",
+    "tab-completion"
   ],
   "exports": {
     ".": "./lib/host/index.js",
@@ -63,7 +66,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src tsdown.config.ts",
-    "build": "tsc --noEmit && tsdown --logLevel warn",
+    "build": "node scripts/harness-compat.mjs --write && tsc --noEmit && tsdown --logLevel warn",
     "watch": "tsdown --watch",
     "check": "node scripts/check-privacy.mjs && node --test scripts/test-check-privacy.mjs && npm run lint && npm test",
     "test": "npm run --silent build && node --test test/*.test.mjs",
@@ -74,6 +77,8 @@
     "check:settings": "npm run --silent build && node scripts/check-settings-layout.mjs",
     "verify:package": "npm run --silent build && node scripts/verify-package.mjs",
     "release:check": "npm run --silent build && node scripts/release.mjs",
+    "check:harness": "node scripts/check-harness-install.mjs",
+    "docs:harness": "node scripts/harness-compat.mjs --write",
     "check:media": "node scripts/check-media.mjs"
   },
   "devDependencies": {
@@ -82,6 +87,7 @@
     "oxlint": "1.81.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "semver": "7.8.6",
     "tsdown": "0.22.2",
     "typescript": "6.0.3"
   }

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { installPlan, isolatedEnv, lifecycle, readArchive } from '../scripts/check-harness-install.mjs'
+import { checkRuntime, installPlan, isolatedEnv, lifecycle, readArchive } from '../scripts/check-harness-install.mjs'
 
 test('lifecycle probes start from a new home and never inherit credentials or a registry', () => {
   const root = join(tmpdir(), 'nextcue-test')
@@ -36,13 +36,13 @@ function archiveFactory(t) {
   return function pack(version = '0.1.0', overrides = {}, patch = 'dsh-nextcue') {
     const archive = join(root, 'test-' + ++id + '.tgz')
     const meta = {
-      name:'dsh-nextcue', version, author:'ai-zen-future',
+      name:'@dsh-foundry/dsh-nextcue', version, author:'ai-zen-future',
       repository:{ url:'git+https://github.com/dsh-foundry/dsh-nextcue.git' },
-      engines:{ dsh:'0.3.0-rc.5' }, dsh:{ bundle:{ patch:'./cordis.patch.yml' } },
+      engines:{ dsh:'>=0.3.0-rc.5' }, dsh:{ bundle:{ patch:'./cordis.patch.yml' } },
       ...overrides,
     }
     writeFileSync(join(root, 'package/package.json'), JSON.stringify(meta))
-    writeFileSync(join(root, 'package/cordis.patch.yml'), '- insert:\n    - id: ' + patch + '\n      name: ' + meta.name + '\n')
+    writeFileSync(join(root, 'package/cordis.patch.yml'), '- insert:\n    - id: ' + patch + '\n      name: ' + JSON.stringify(meta.name) + '\n')
     execFileSync('tar', ['-czf', archive, '-C', root, ...files.map(file => 'package/' + file)],
       { env:{ ...process.env, COPYFILE_DISABLE:'1' } })
     return archive
@@ -110,4 +110,31 @@ test('invalid arguments and out-of-order upgrades fail before starting Harness',
   await check(pack('0.2.0-beta.10'), /earlier/)
   await check(pack('0.2.0'), /earlier/)
   await assert.rejects(lifecycle(pack('0.1.0'), '--prior', target), /earlier/)
+})
+
+test('the actual runtime must satisfy both archives, even when their ranges overlap', t => {
+  const pack = archiveFactory(t)
+  const candidate = pack('0.2.0')
+  const prior = pack('0.1.0', { engines:{ dsh:'0.3.0-rc.5' } })
+  const plan = installPlan(candidate, '--prior', prior, '--offline', '--features',
+    '--harness', join(tmpdir(), 'one'), '--harness', join(tmpdir(), 'two'))
+  assert.equal(plan.clis.length, 2)
+  assert.equal(plan.report.registry, null)
+  assert.equal(plan.report.web, false)
+  assert.equal(plan.values.features, true)
+  checkRuntime('0.3.0-rc.5', plan)
+  assert.throws(() => checkRuntime('0.4.0-rc.2', plan), /--prior does not support/)
+  assert.throws(() => checkRuntime('0.3.0-rc.4', plan), /candidate does not support/)
+  assert.throws(() => installPlan(candidate, '--harness', 'relative'), /absolute/)
+  assert.throws(() => installPlan(pack('0.2.0', { engines:{ dsh:'*' } })), /Harness version/)
+})
+
+test('a matrix job cannot pass by running a different compatible CLI', t => {
+  const candidate = archiveFactory(t)()
+  const plan = installPlan(candidate, '--expect', '0.4.1-alpha.1')
+  assert.equal(plan.report.web, true)
+  assert.equal(plan.report.registry, 'loopback')
+  checkRuntime('0.4.1-alpha.1', plan)
+  assert.throws(() => checkRuntime('0.4.0-rc.2', plan), /matrix entry/)
+  assert.throws(() => installPlan(candidate, '--expect', 'latest'), /Usage/)
 })

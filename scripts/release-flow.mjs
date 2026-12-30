@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { checkInitiator } from './release-approval.mjs'
 import { checkEnvironment, githubApi } from './release-guards.mjs'
-import { isEarlier, releaseChannel } from './versioning.mjs'
+import { harnessTargets, isEarlier, releaseChannel } from './versioning.mjs'
 import { releasePlan } from './release.mjs'
 
 const repo = 'dsh-foundry/dsh-nextcue'
@@ -16,7 +17,7 @@ const tags = api => api('git/matching-refs/tags/v').map(t => ({ tag: t.ref.slice
 const read = () => JSON.parse(readFileSync('package.json', 'utf8'))
 const output = (key, value) => appendFileSync(process.env.GITHUB_OUTPUT, key + '=' + value + '\n')
 
-export function nextBeta(base, refs, sha) {
+export function nextBeta(base, refs, sha, api) {
   assert.equal(releaseChannel(base), 'latest')
   assert.match(sha, commit)
   let latest
@@ -38,7 +39,11 @@ export function nextBeta(base, refs, sha) {
     const i = BigInt(tag.slice(prefix.length))
     if (i > n) { n = i; current = target }
   }
-  return prefix + (current === sha ? n : n + 1n)
+  // Older tags pointed directly at develop. A versioned tag has one parent.
+  // Reuse the number on retries. The full tree is verified before any publish.
+  const parents = current && current !== sha && api ? api('git/commits/' + current).parents : []
+  const retry = current === sha || (parents.length === 1 && parents[0].sha === sha)
+  return prefix + (retry ? n : n + 1n)
 }
 
 export function manifest(meta, tag) {
@@ -48,6 +53,36 @@ export function manifest(meta, tag) {
   const result = { ...meta, version, publishConfig: { ...meta.publishConfig, tag: channel } }
   releasePlan(result, tag)
   return result
+}
+
+const stagedManifest = tag => JSON.stringify(manifest(read(), tag), null, 2) + '\n'
+
+// A non-recursive tree includes the IDs of all subtrees. Compare every entry,
+// including modes, and allow only the exact package.json used by the build.
+function rootEntries(api, tree) {
+  const result = api('git/trees/' + tree)
+  assert.equal(result.truncated, false, 'incomplete release tree')
+  return result.tree.map(({ path, mode, type, sha }) => ({ path, mode, type, sha }))
+}
+
+function checkSnapshot(source, tag, target, api) {
+  assert.match(target, commit)
+  const snapshot = api('git/commits/' + target)
+  assert.deepEqual(snapshot.parents.map(p => p.sha), [source], 'wrong release parent')
+  const expected = rootEntries(api, api('git/commits/' + source).tree.sha)
+  const pkg = expected.find(entry => entry.path === 'package.json')
+  assert.ok(pkg?.type === 'blob' && pkg.mode === '100644', 'invalid source manifest')
+  const content = stagedManifest(tag)
+  // Git's blob object ID, distinct from the SHA-256 of the release archive.
+  pkg.sha = createHash('sha1').update('blob ' + Buffer.byteLength(content) + '\0').update(content).digest('hex')
+  assert.deepEqual(rootEntries(api, snapshot.tree.sha), expected, 'unexpected release tree or manifest')
+  return target
+}
+
+export function verifyTag(source, tag, api) {
+  const { object } = api('git/ref/tags/' + tag)
+  assert.equal(object.type, 'commit', 'expected a lightweight release tag')
+  return checkSnapshot(source, tag, object.sha, api)
 }
 
 // A hand-created tag or a green rehearsal is insufficient. Require the
@@ -61,12 +96,14 @@ export function candidate(sha, tag, api) {
   const existing = refs.find(r => r.tag === target)
   if (existing) {
     // Resume an interrupted publish only on the already promoted main commit.
-    assert.equal(existing.sha, ref(api, 'main'), 'stable version already in use')
-    assert.ok(sameTree(sha, existing.sha, api))
+    const main = ref(api, 'main')
+    assert.ok(sameTree(sha, main, api), 'stable version already in use')
+    assert.equal(verifyTag(main, target, api), existing.sha)
   }
-  assert.equal(nextBeta(read().version, refs.filter(r => r !== existing), sha), tag, 'stale or superseded beta')
+  assert.equal(nextBeta(read().version, refs.filter(r => r !== existing), sha, api), tag, 'stale or superseded beta')
   assert.equal(releaseChannel(tag.slice(1)), 'next')
-  assert.equal(api('git/ref/tags/' + tag).object.sha, sha, 'wrong beta commit')
+  const beta = refs.find(r => r.tag === tag)
+  assert.ok(beta && verifyTag(sha, tag, api) === beta.sha, 'wrong beta commit')
   const release = api('releases/tags/' + tag)
   assert.ok(release.tag_name === tag && release.prerelease && !release.draft && release.immutable,
     'a published immutable beta is required')
@@ -82,7 +119,9 @@ export function candidate(sha, tag, api) {
   assert.ok(run.head_sha === sha && run.path === workflow && run.head_branch === 'develop' &&
     run.event === 'push' && run.conclusion === 'success', 'invalid beta run')
   const { jobs } = api(path + '/jobs')
-  for (const job of ['build', 'github-release', ...['ubuntu-24.04','macos-15','windows-2025'].map(os => 'platforms / Install on ' + os)]) {
+  const hosts = harnessTargets(read().engines.dsh).map(version => 'harness / Harness ' + version)
+  const platforms = ['ubuntu-24.04','macos-26','windows-2025'].map(os => 'platforms / Install on ' + os)
+  for (const job of ['build', 'github-release', ...platforms, ...hosts]) {
     assert.ok(jobs.some(j => j.name === job && j.conclusion === 'success'), 'missing successful job: ' + job)
   }
   return target
@@ -96,16 +135,15 @@ export function intent(env, api) {
   assert.equal(ref(api, 'develop'), env.GITHUB_SHA, 'develop advanced; use the newest run')
   const base = read()
   assert.equal(releasePlan(base).channel, 'latest')
-  const beta = nextBeta(base.version, tags(api), env.GITHUB_SHA)
   if (env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
-    if (env.OPERATION === 'dry-run') return { tag: beta, mode: 'dry-run' }
+    if (env.OPERATION === 'dry-run') return { tag: nextBeta(base.version, tags(api), env.GITHUB_SHA, api), mode: 'dry-run' }
     checkInitiator(env, api)
     return { tag: candidate(env.GITHUB_SHA, env.BETA_TAG, api), mode: 'stable' }
   }
   assert.equal(env.GITHUB_EVENT_NAME, 'push')
   assert.equal(env.OPERATION, 'beta')
   checkEnvironment('preview', api('environments/preview'), api('environments/preview/deployment-branch-policies'))
-  return { tag: beta, mode: 'beta' }
+  return { tag: nextBeta(base.version, tags(api), env.GITHUB_SHA, api), mode: 'beta' }
 }
 
 export function sameTree(develop, main, api) {
@@ -171,8 +209,20 @@ export function verifyTarget(env, api) {
 
 export function reserveTag(env, api, send = write) {
   const tag = verifyTarget(env, api)
-  if (!tags(api).some(t => t.tag === tag)) send('git/refs', { ref: 'refs/tags/' + tag, sha: env.SOURCE_SHA })
-  assert.equal(api('git/ref/tags/' + tag).object.sha, env.SOURCE_SHA, 'tag already belongs to a different commit')
+  const source = env.SOURCE_SHA
+  if (tags(api).some(t => t.tag === tag)) return verifyTag(source, tag, api)
+  const tree = send('git/trees', {
+    base_tree: api('git/commits/' + source).tree.sha,
+    tree: [{ path: 'package.json', mode: '100644', type: 'blob', content: stagedManifest(tag) }],
+  })
+  const snapshot = send('git/commits', {
+    message: 'Release ' + tag, tree: tree.sha, parents: [source],
+  })
+  checkSnapshot(source, tag, snapshot.sha, api)
+  verifyTarget(env, api)
+  send('git/refs', { ref: 'refs/tags/' + tag, sha: snapshot.sha })
+  assert.equal(verifyTag(source, tag, api), snapshot.sha, 'tag already belongs to a different commit')
+  return snapshot.sha
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -187,14 +237,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       break
     }
     case 'candidate': {
-      const beta = nextBeta(read().version, tags(api), env.SOURCE_SHA)
+      const beta = nextBeta(read().version, tags(api), env.SOURCE_SHA, api)
       console.log('Verified beta for ' + candidate(env.SOURCE_SHA, beta, api))
       break
     }
     case 'promote': output('source', await promote(env, api)); break
     case 'stage': {
-      const meta = manifest(read(), env.RELEASE_TAG)
-      writeFileSync('package.json', JSON.stringify(meta, null, 2) + '\n')
+      writeFileSync('package.json', stagedManifest(env.RELEASE_TAG))
       break
     }
     case 'tag': reserveTag(env, api); break

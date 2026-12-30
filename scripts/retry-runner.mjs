@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const repo = 'dsh-foundry/dsh-nextcue'
-const platforms = ['ubuntu-24.04', 'macos-15', 'windows-2025'].map(os => 'platforms / Install on ' + os)
+const platforms = ['ubuntu-24.04', 'macos-26', 'windows-2025'].map(os => 'platforms / Install on ' + os)
 const validId = id => Number.isSafeInteger(id) && id > 0
 
 function failedRelease(run) {

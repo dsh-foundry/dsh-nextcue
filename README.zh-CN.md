@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>在 DeepSeek Harness 里，按一下 Tab，填入你想说的下一句。</strong><br />
-  根据对话意图灵活推荐下一句，建议可溯源，规则可定制。
+  根据对话上下文和任务进度，推荐多条可选的下一句。自定义生成规则，对比候选评分，追溯建议依据，查看耗时、Token 消耗与采纳情况。
 </p>
 
 <p align="center">
@@ -23,13 +23,24 @@ https://github.com/user-attachments/assets/c167a320-6a6b-49df-87aa-d824dd0033c5
 1. **灵活预测策略** — 支持推进、澄清、深入、应用、验证、优化[六种预测方向](#六种预测方向)，结合任务进度与上下文，在连续任务中衔接下一步，在插问后回归原计划，在需求变更时调整预测策略。
 2. **全链路可观测性** — 从策略和技术两个维度[查看预测过程](#可观测性)，既能追溯预测依据、候选评分与拦截原因，也能监测响应延迟、Token 消耗与实际采纳情况。
 3. **个性化配置** — 支持自动预测开关、每日 Token 预算限制、自定义规则等，让预测更符合个人工作习惯，未来将开放更多配置选项。
-4. **适时提醒** — 期待从预测下一句话，进一步拓展到关键时刻的主动提示，让 AI 在恰当的时机提供有价值的建议。
+
+### 一条建议是怎么选出来的？
+
+![四个视图展示候选评分、原文依据与校验、请求耗时与 Token 消耗，以及建议的展示、插入、编辑和发送情况。](https://github.com/user-attachments/assets/c854ac19-ce43-4553-9bbe-b56bd3432078)
+
+第一轮，模型为三条候选打分，验证原因的建议得分最高。第二轮，用户要求先停在当前步骤，建议随之聚焦到一个具体的测量结果。该次请求消耗 501 Token，两轮共消耗 1,121 Token。两轮都展示了建议，用户均未插入。
 
 ## 快速开始
 
-dsh-nextcue 适配 DeepSeek Harness `0.3.0-rc.5`。Windows、macOS 和 Linux 使用同一个安装包。
+<!-- harness:start -->
+**DeepSeek Harness** `>=0.3.0-rc.5`，含 RC 和 Alpha 预发布版。固定测试版本为 `0.3.0-rc.5`、`0.4.0-rc.2`、`0.4.1-alpha.1`。新版本每日自动检测，实际结果见[兼容性测试](https://github.com/dsh-foundry/dsh-nextcue/actions/workflows/harness.yml)。
+<!-- harness:end -->
 
-1. 打开 [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases)，选择标有 **Latest** 的稳定版或标有 **Pre-release** 的测试版，下载 `dsh-nextcue-<版本号>.tgz` 和对应的 `.sha256` 文件。
+DeepSeek Harness 的 Web 和桌面端在 Windows、macOS 和 Linux 上使用同一个安装包。
+
+**从旧版升级时**，DSH Market 按所选安装包判断兼容性。市场条目若仍指向旧包，旧包的限制依然生效。请选择清单中包含上述范围的版本。如果当前配置中已有旧包 `dsh-nextcue`，请备份配置并移除旧包，再添加 `@dsh-foundry/dsh-nextcue`，避免重复注册同一插件 ID。
+
+1. 打开 [GitHub Releases](https://github.com/dsh-foundry/dsh-nextcue/releases)，选择标有 **Latest** 的稳定版或标有 **Pre-release** 的测试版，下载 `dsh-nextcue-<版本号>.tgz` 和对应的 `.sha256` 文件。若正式版同时提供 `dsh-nextcue.tgz`，两份安装包内容相同。下载固定文件名的包时，请用 `dsh-nextcue.tgz.sha256` 校验。DSH Market 可通过固定文件名跟随最新正式版。
 2. 核对 SHA-256 摘要，将安装包解压到固定位置。在 Harness 中打开 **插件 → 添加插件**，选择解压后包含 `package.json` 的 `package` 目录，启用 dsh-nextcue。
 3. 选择会话模型，完成一轮对话，保持输入框为空。
 4. 点击 **dsh-nextcue**，用 <kbd>↑</kbd> 和 <kbd>↓</kbd> 选择建议，按 <kbd>Tab</kbd> 填入或按 <kbd>Esc</kbd> 关闭浮窗。
@@ -125,6 +136,10 @@ DeepSeek Harness 提供对话、任务进度、工具结果和当前会话模型
 - **本机记录** — **长期保存执行现场**默认关闭。关闭时，新请求的原文仅在当前窗口暂存，最长 15 分钟。本机用量统计单独记录。
 - **按需归档** — 如需长期保留，请打开 **设置 → dsh-nextcue → 常规设置 → 长期保存执行现场**。提示词、模型回复原文和全部候选（包括被拦截的候选）会保存在本机，直到手动清除。这些内容可能包含对话或代码，dsh-nextcue 不额外加密。
 - **已有记录** — 关闭归档后，dsh-nextcue 停止保存新的执行现场，已有归档仍可查看。要删除当前会话的全部 dsh-nextcue 记录，请点击侧栏齿轮，选择 **清除本会话记录**。聊天内容会保留。
+
+## 后续计划
+
+计划在任务需要你做决定或核对结果时主动提醒你。
 
 ## 参与贡献
 

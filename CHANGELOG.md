@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Publish the same stable archive under a versioned filename and a fixed filename for DSH Market. Check both downloads and their checksums.
+- Record the published package version and channel in the manifest on each new release tag.
+- Accept Harness versions from the declared minimum, including later RC and alpha builds. Select the Cordis remote service name exposed by each host.
+- Check the same package across multiple Harness versions before publication and test newly released hosts daily.
+
 ## 0.1.1
 
 ### Changed
